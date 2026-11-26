@@ -10,16 +10,20 @@ import {
   Lock,
   Terminal,
   FileCheck,
+  RotateCcw,
+  ArrowLeft,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { forgotPasswordReset } from '../api/client';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login, signup, isAuthenticated } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin');
+  const [activeTab, setActiveTab] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [showForgotPass, setShowForgotPass] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -35,6 +39,11 @@ export const LoginPage: React.FC = () => {
   const [signupRole] = useState<string>('Lead Forensic Examiner');
   const [signupPassword, setSignupPassword] = useState<string>('');
   const [signupConfirmPassword, setSignupConfirmPassword] = useState<string>('');
+
+  // Forgot Password State
+  const [forgotIdent, setForgotIdent] = useState<string>('');
+  const [forgotNewPassword, setForgotNewPassword] = useState<string>('');
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState<string>('');
 
   // Redirect if already authenticated
   React.useEffect(() => {
@@ -111,6 +120,48 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setSuccessMessage(null);
+
+    if (!forgotIdent.trim() || !forgotNewPassword) {
+      setErrorMessage('Please enter your authorized username or email and your new password.');
+      return;
+    }
+
+    if (forgotNewPassword.length < 8) {
+      setErrorMessage('New password must be at least 8 characters long with uppercase, number & symbol.');
+      return;
+    }
+
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setErrorMessage('New passwords do not match.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const res = await forgotPasswordReset({
+        username_or_email: forgotIdent.trim(),
+        new_password: forgotNewPassword,
+        confirm_password: forgotConfirmPassword,
+      });
+      setSuccessMessage(res.message || 'Password reset successfully! Please sign in with your new credentials.');
+      setLoginIdent(forgotIdent.trim());
+      setLoginPassword('');
+      setForgotNewPassword('');
+      setForgotConfirmPassword('');
+      setTimeout(() => {
+        setActiveTab('signin');
+      }, 1500);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to reset password. Please check your username or email.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#1A1A1A] text-[#CFCFCF] flex flex-col justify-between selection:bg-[#545454] selection:text-[#CFCFCF]">
       {/* Top Forensic Portal Header */}
@@ -149,7 +200,11 @@ export const LoginPage: React.FC = () => {
             <header className="flex flex-col gap-1 border-b border-[#545454] pb-4">
               <div className="flex items-center justify-between">
                 <h1 className="font-headline text-lg text-[#CFCFCF] font-bold">
-                  {activeTab === 'signin' ? 'Investigator Authentication' : 'Register DFIR Account'}
+                  {activeTab === 'signin'
+                    ? 'Investigator Authentication'
+                    : activeTab === 'signup'
+                    ? 'Register DFIR Account'
+                    : 'Recover Access Credentials'}
                 </h1>
                 <div className="flex items-center gap-1 bg-[#1A1A1A] p-0.5 rounded-sm border border-[#545454] text-xs">
                   <button
@@ -157,6 +212,7 @@ export const LoginPage: React.FC = () => {
                     onClick={() => {
                       setActiveTab('signin');
                       setErrorMessage(null);
+                      setSuccessMessage(null);
                     }}
                     className={`px-3 py-1 rounded-sm font-label text-xs font-semibold transition-colors ${
                       activeTab === 'signin'
@@ -171,6 +227,7 @@ export const LoginPage: React.FC = () => {
                     onClick={() => {
                       setActiveTab('signup');
                       setErrorMessage(null);
+                      setSuccessMessage(null);
                     }}
                     className={`px-3 py-1 rounded-sm font-label text-xs font-semibold transition-colors ${
                       activeTab === 'signup'
@@ -180,12 +237,30 @@ export const LoginPage: React.FC = () => {
                   >
                     Register
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('forgot');
+                      setForgotIdent(loginIdent);
+                      setErrorMessage(null);
+                      setSuccessMessage(null);
+                    }}
+                    className={`px-3 py-1 rounded-sm font-label text-xs font-semibold transition-colors ${
+                      activeTab === 'forgot'
+                        ? 'bg-[#545454] text-[#CFCFCF]'
+                        : 'text-[#7D7D7D] hover:text-[#CFCFCF]'
+                    }`}
+                  >
+                    Forgot?
+                  </button>
                 </div>
               </div>
               <p className="font-body text-xs text-[#7D7D7D] mt-1">
                 {activeTab === 'signin'
                   ? 'Authenticate with your assigned forensic agency credentials.'
-                  : 'Provision an authorized digital forensics account in the secure repository.'}
+                  : activeTab === 'signup'
+                  ? 'Provision an authorized digital forensics account in the secure repository.'
+                  : 'Recover your account and securely reset your password key.'}
               </p>
             </header>
 
@@ -246,16 +321,31 @@ export const LoginPage: React.FC = () => {
                   </div>
                 </label>
 
+                <div className="flex items-center justify-end -mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('forgot');
+                      setForgotIdent(loginIdent);
+                      setErrorMessage(null);
+                      setSuccessMessage(null);
+                    }}
+                    className="font-mono text-[11px] text-[#7D7D7D] hover:text-[#CFCFCF] underline underline-offset-2 transition-colors cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-[#545454] text-[#CFCFCF] hover:bg-[#7D7D7D] hover:text-[#1A1A1A] border border-[#7D7D7D] font-label text-xs font-semibold transition-colors disabled:opacity-50 mt-2 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-[#545454] text-[#CFCFCF] hover:bg-[#7D7D7D] hover:text-[#1A1A1A] border border-[#7D7D7D] font-label text-xs font-semibold transition-colors disabled:opacity-50 mt-1 cursor-pointer"
                 >
                   <KeyRound className="w-4 h-4" />
                   <span>{isSubmitting ? 'Authenticating...' : 'Authenticate & Enter Console'}</span>
                 </button>
               </form>
-            ) : (
+            ) : activeTab === 'signup' ? (
               /* SIGN UP FORM */
               <form onSubmit={handleSignUp} className="flex flex-col gap-3.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -328,6 +418,84 @@ export const LoginPage: React.FC = () => {
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{isSubmitting ? 'Registering...' : 'Complete Registration'}</span>
                 </button>
+              </form>
+            ) : (
+              /* FORGOT PASSWORD FORM */
+              <form onSubmit={handleForgotPassword} className="flex flex-col gap-3.5">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-xs text-[#CFCFCF]">Authorized Username or Email</span>
+                  <input
+                    type="text"
+                    required
+                    value={forgotIdent}
+                    onChange={(e) => setForgotIdent(e.target.value)}
+                    placeholder="e.g. abhiram or investigator@forensix.ai"
+                    className="w-full px-3 py-1.5 rounded-sm bg-[#1A1A1A] border border-[#545454] text-[#CFCFCF] text-xs placeholder-[#7D7D7D] focus:border-[#CFCFCF] focus:outline-none"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-xs text-[#CFCFCF]">New Password</span>
+                    <div className="relative flex items-center">
+                      <input
+                        type={showForgotPass ? 'text' : 'password'}
+                        required
+                        value={forgotNewPassword}
+                        onChange={(e) => setForgotNewPassword(e.target.value)}
+                        placeholder="Min 8 characters..."
+                        className="w-full pl-3 pr-8 py-1.5 rounded-sm bg-[#1A1A1A] border border-[#545454] text-[#CFCFCF] text-xs placeholder-[#7D7D7D] focus:border-[#CFCFCF] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowForgotPass(!showForgotPass)}
+                        className="absolute right-2 text-[#7D7D7D] hover:text-[#CFCFCF]"
+                        title={showForgotPass ? 'Hide password' : 'Show password'}
+                      >
+                        {showForgotPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-label text-xs text-[#CFCFCF]">Confirm New Password</span>
+                    <input
+                      type="password"
+                      required
+                      value={forgotConfirmPassword}
+                      onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                      placeholder="Re-type password..."
+                      className="w-full px-3 py-1.5 rounded-sm bg-[#1A1A1A] border border-[#545454] text-[#CFCFCF] text-xs placeholder-[#7D7D7D] focus:border-[#CFCFCF] focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                <div className="text-[10px] font-mono text-[#7D7D7D] bg-[#1A1A1A] p-2 rounded-sm border border-[#545454]">
+                  Complexity requirements: Min 8 chars, 1 uppercase, 1 digit, 1 symbol (!@#$%^&*)
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-sm bg-[#545454] text-[#CFCFCF] hover:bg-[#7D7D7D] hover:text-[#1A1A1A] border border-[#7D7D7D] font-label text-xs font-semibold transition-colors disabled:opacity-50 mt-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>{isSubmitting ? 'Resetting Password...' : 'Reset Password & Unlock Account'}</span>
+                </button>
+
+                <div className="flex items-center justify-center mt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('signin');
+                      setErrorMessage(null);
+                      setSuccessMessage(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#7D7D7D] hover:text-[#CFCFCF] transition-colors cursor-pointer"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Return to Sign In</span>
+                  </button>
+                </div>
               </form>
             )}
           </section>

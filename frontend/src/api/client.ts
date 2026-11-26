@@ -775,6 +775,25 @@ export async function signupUser(payload: UserSignUp): Promise<AuthResponse> {
 
 export const registerUser = signupUser;
 
+export interface ForgotPasswordPayload {
+  username_or_email: string;
+  new_password: string;
+  confirm_password?: string;
+}
+
+export async function forgotPasswordReset(payload: ForgotPasswordPayload): Promise<{ success: boolean; message: string; username: string }> {
+  const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Password reset failed');
+  }
+  return res.json();
+}
+
 export async function verifyMfaChallenge(identifier: string, code: string): Promise<AuthResponse> {
   const res = await fetch(`${API_BASE}/auth/mfa/verify`, {
     method: 'POST',

@@ -441,3 +441,56 @@ def test_update_profile_username_and_email():
     )
     assert bad_update.status_code == 409
     assert "already in use" in bad_update.json()["detail"].lower()
+
+
+def test_forgot_password_reset_flow():
+    """
+    Verify Forgot Password flow:
+    1. Register user with InitialPassword#123!
+    2. Attempt forgot-password with invalid complexity -> 422
+    3. Reset password to NewRecoveredPassword#999! -> 200
+    4. Login with old password -> 401
+    5. Login with new password -> 200
+    """
+    uid = uuid.uuid4().hex[:6]
+    email = f"recovery_{uid}@forensix.internal"
+    username = f"recov_{uid}"
+    old_pwd = "InitialPassword#123!"
+    new_pwd = "NewRecoveredPassword#999!"
+
+    # 1. Signup
+    signup_res = client.post(
+        "/api/v1/auth/signup",
+        json={"email": email, "username": username, "password": old_pwd, "full_name": "Recovery User"},
+    )
+    assert signup_res.status_code == 201
+
+    # 2. Weak new password rejected
+    weak_res = client.post(
+        "/api/v1/auth/forgot-password",
+        json={"username_or_email": username, "new_password": "weak"},
+    )
+    assert weak_res.status_code == 422
+
+    # 3. Successful reset
+    reset_res = client.post(
+        "/api/v1/auth/forgot-password",
+        json={"username_or_email": email, "new_password": new_pwd, "confirm_password": new_pwd},
+    )
+    assert reset_res.status_code == 200
+    assert reset_res.json()["success"] is True
+
+    # 4. Old password fails
+    old_login = client.post(
+        "/api/v1/auth/login",
+        json={"username_or_email": username, "password": old_pwd},
+    )
+    assert old_login.status_code == 401
+
+    # 5. New password succeeds
+    new_login = client.post(
+        "/api/v1/auth/login",
+        json={"username_or_email": username, "password": new_pwd},
+    )
+    assert new_login.status_code == 200
+    assert "access_token" in new_login.json()

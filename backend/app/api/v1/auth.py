@@ -36,6 +36,7 @@ from backend.app.api.v1.schemas import (
     UserResponse,
     TokenResponse,
     PasswordChangeRequest,
+    ForgotPasswordRequest,
     UserProfileUpdateRequest,
 )
 
@@ -205,10 +206,11 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
     Authenticates investigator via username or email, checks account lockout,
     tracks failed attempts, and issues signed access token.
     """
+    from sqlalchemy import func
     ident = payload.username_or_email.strip().lower()
 
     user = db.query(User).filter(
-        or_(User.email == ident, User.username == ident)
+        or_(func.lower(User.email) == ident, func.lower(User.username) == ident)
     ).first()
 
     if not user:
@@ -252,7 +254,7 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
 
     # Check password
     if not verify_password(payload.password, user.hashed_password):
-        user.failed_login_attempts += 1
+        user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
         if user.failed_login_attempts >= 5:
             user.locked_until = now_utc + timedelta(minutes=15)
             db.commit()
@@ -292,6 +294,96 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
         token_type="bearer",
         user=UserResponse.model_validate(user),
     )
+
+
+@router.post(
+    "/forgot-password",
+    summary="Reset investigator credentials (Forgot Password recovery)",
+)
+def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    """
+    Recovers account access by verifying username or email, enforcing
+    password complexity, hashing the new password, and syncing to MongoDB Atlas.
+    """
+    from sqlalchemy import func
+    ident = payload.username_or_email.strip().lower()
+    if not ident:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username or email address is required.",
+        )
+
+    if payload.confirm_password and payload.new_password != payload.confirm_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password and confirm password do not match.",
+        )
+
+    # Enforce password complexity
+    is_valid, policy_msg = validate_password_strength(payload.new_password)
+    if not is_valid:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Password does not satisfy enterprise complexity requirements: {policy_msg}",
+        )
+
+    user = db.query(User).filter(
+        or_(func.lower(User.email) == ident, func.lower(User.username) == ident)
+    ).first()
+
+    if not user:
+        # Check MongoDB Atlas
+        mongo_doc = mongo_get_user(ident)
+        if mongo_doc:
+            user = User(
+                id=mongo_doc.get("id"),
+                email=mongo_doc.get("email"),
+                username=mongo_doc.get("username"),
+                hashed_password=hash_password(payload.new_password),
+                full_name=mongo_doc.get("full_name", "Forensic Investigator"),
+                role=mongo_doc.get("role", "INVESTIGATOR"),
+                organization=mongo_doc.get("organization", "ForensiX Incident Response"),
+                account_status="ACTIVE",
+                is_active=True,
+                failed_login_attempts=0,
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Investigator account '{ident}' was not found in the credentials docket.",
+            )
+
+    # Update password and unlock account
+    user.hashed_password = hash_password(payload.new_password)
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    user.account_status = "ACTIVE"
+    user.is_active = True
+    db.commit()
+    db.refresh(user)
+
+    # Sync to MongoDB Atlas
+    mongo_save_user({
+        "id": user.id,
+        "email": user.email,
+        "username": user.username,
+        "hashed_password": user.hashed_password,
+        "full_name": user.full_name,
+        "role": user.role,
+        "organization": user.organization,
+        "account_status": user.account_status,
+        "is_active": user.is_active,
+    })
+    mongo_record_audit("PASSWORD_RESET_FORGOT", user.email, {"status": "SUCCESS"})
+
+    return {
+        "success": True,
+        "message": f"Password for '{user.username}' has been reset successfully. You may now sign in.",
+        "username": user.username,
+    }
 
 
 @router.post(

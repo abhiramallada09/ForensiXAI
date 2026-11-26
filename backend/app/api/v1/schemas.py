@@ -635,6 +635,12 @@ class PasswordChangeRequest(BaseModel):
         return self
 
 
+class ForgotPasswordRequest(BaseModel):
+    username_or_email: str = Field(..., min_length=1, max_length=255)
+    new_password: str = Field(..., min_length=8, max_length=128)
+    confirm_password: Optional[str] = None
+
+
 class UserProfileUpdateRequest(BaseModel):
     full_name: Optional[str] = Field(None, max_length=255)
     username: Optional[str] = Field(None, min_length=2, max_length=100)
