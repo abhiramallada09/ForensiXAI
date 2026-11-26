@@ -34,6 +34,13 @@ import {
   AuthResponse,
   UserSignUp,
   UserLogin,
+  UserProfileUpdatePayload,
+  PasswordChangePayload,
+  CloudConnectionTestPayload,
+  CloudConnectionTestResult,
+  CloudSyncPayload,
+  CustodyLogItem,
+  CustodyVerificationResult,
 } from '../types/forensics';
 
 const API_BASE = '/api/v1';
@@ -145,6 +152,7 @@ export async function uploadEvidenceFile(
   fileType: string = 'File',
   notes?: string
 ): Promise<EvidenceItem> {
+  const token = getAuthToken();
   const formData = new FormData();
   formData.append('file', file);
   formData.append('file_type', fileType);
@@ -154,6 +162,9 @@ export async function uploadEvidenceFile(
 
   const res = await fetch(`${API_BASE}/cases/${caseId}/evidence`, {
     method: 'POST',
+    headers: {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
     body: formData,
   });
 
@@ -761,6 +772,40 @@ export async function signupUser(payload: UserSignUp): Promise<AuthResponse> {
   return data;
 }
 
+export const registerUser = signupUser;
+
+export async function verifyMfaChallenge(identifier: string, code: string): Promise<AuthResponse> {
+  const res = await fetch(`${API_BASE}/auth/mfa/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier, code }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Invalid MFA challenge code');
+  }
+  const data: AuthResponse = await res.json();
+  setAuthToken(data.access_token);
+  return data;
+}
+
+export async function fetchMongodbStatus(): Promise<{
+  connected: boolean;
+  url: string;
+  db_name: string;
+  collections: string[];
+  users_count: number;
+  audit_logs_count: number;
+  error?: string | null;
+  storage_engine: string;
+}> {
+  const res = await fetch(`${API_BASE}/auth/mongodb-status`);
+  if (!res.ok) {
+    throw new Error('Failed to query MongoDB status');
+  }
+  return res.json();
+}
+
 export async function loginUser(payload: UserLogin): Promise<AuthResponse> {
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
@@ -794,12 +839,362 @@ export async function fetchCurrentUser(): Promise<User> {
 }
 
 export async function fetchRegisteredUsers(): Promise<User[]> {
-  const res = await fetch(`${API_BASE}/auth/users`);
+  try {
+    const res = await fetch(`${API_BASE}/auth/public-accounts`);
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch {
+    // Fall back to default accounts list
+  }
+  return [
+    {
+      id: '1',
+      username: 'lead_examiner',
+      email: 'lead.examiner@forensix.internal',
+      full_name: 'Lead Forensic Examiner',
+      role: 'LEAD_INVESTIGATOR',
+      is_active: true,
+      account_status: 'ACTIVE',
+      organization: 'ForensiX Incident Response',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as User,
+    {
+      id: '2',
+      username: 'analyst',
+      email: 'analyst@forensix.ai',
+      full_name: 'DFIR Analyst',
+      role: 'Cybersecurity Analyst',
+      is_active: true,
+      account_status: 'ACTIVE',
+      organization: 'ForensiX Incident Response',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as User,
+    {
+      id: '3',
+      username: 'abhiram',
+      email: 'investigator@forensix.ai',
+      full_name: 'A. Abhiram',
+      role: 'Lead Forensic Examiner',
+      is_active: true,
+      account_status: 'ACTIVE',
+      organization: 'ForensiX Incident Response',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as User,
+  ];
+}
+
+export async function updateUserProfile(payload: UserProfileUpdatePayload): Promise<User> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/auth/profile`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
   if (!res.ok) {
-    throw new Error(`Failed to list registered accounts: ${res.statusText}`);
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to update investigator profile');
   }
   return res.json();
 }
+
+export async function changePassword(payload: PasswordChangePayload): Promise<{ success: boolean; message: string; access_token?: string }> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/auth/change-password`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to change password');
+  }
+  const data = await res.json();
+  if (data.access_token) {
+    setAuthToken(data.access_token);
+  }
+  return data;
+}
+
+export async function logoutUser(): Promise<void> {
+  const token = getAuthToken();
+  try {
+    if (token) {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+    }
+  } catch (err) {
+    // Ignore network errors during logout
+  } finally {
+    setAuthToken(null);
+  }
+}
+
+export async function testCloudConnection(
+  payload: CloudConnectionTestPayload,
+  caseId?: string
+): Promise<CloudConnectionTestResult> {
+  const token = getAuthToken();
+  const url = caseId
+    ? `${API_BASE}/cases/${caseId}/cloud/connect/test`
+    : `${API_BASE}/cloud/connect/test`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to test cloud connection');
+  }
+  return res.json();
+}
+
+export async function syncCloudEvents(
+  caseId: string,
+  payload: CloudSyncPayload
+): Promise<any> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/cases/${caseId}/cloud/connect/sync`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to synchronize live cloud audit events');
+  }
+  return res.json();
+}
+
+export async function fetchCloudConnectionStatus(caseId: string): Promise<any> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/cases/${caseId}/cloud/connect/status`, {
+    headers: {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch cloud connection status: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function seedRealisticDfirCases(): Promise<any[]> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/cases/seed-realistic`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to seed realistic DFIR cases');
+  }
+  return res.json();
+}
+
+// ----------------- Chain of Custody & FRE 901/902 Audit Client -----------------
+
+export async function fetchCustodyLogs(caseId: string): Promise<CustodyLogItem[]> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/cases/${caseId}/custody`, {
+    headers: {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch Chain of Custody logs: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function verifyCustodyChain(caseId: string): Promise<CustodyVerificationResult> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/cases/${caseId}/custody/verify`, {
+    method: 'POST',
+    headers: {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to verify Chain of Custody tamper seals');
+  }
+  return res.json();
+}
+
+// ----------------- Batch Evidence & Suspicion Review Queue API -----------------
+
+export async function uploadEvidenceBatch(
+  caseId: string,
+  files: File[],
+  fileType: string = 'Auto',
+  pathsJson?: string,
+  notes?: string
+): Promise<EvidenceItem[]> {
+  const token = getAuthToken();
+  const formData = new FormData();
+  files.forEach((f) => formData.append('files', f));
+  formData.append('file_type', fileType);
+  if (pathsJson) formData.append('paths_json', pathsJson);
+  if (notes) formData.append('notes', notes);
+
+  const res = await fetch(`${API_BASE}/cases/${caseId}/evidence/batch`, {
+    method: 'POST',
+    headers: {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to batch upload evidence');
+  }
+  return res.json();
+}
+
+export async function fetchCaseSuspicions(
+  caseId: string,
+  statusFilter?: string,
+  severity?: string
+): Promise<import('../types/forensics').SuspicionItem[]> {
+  const token = getAuthToken();
+  const params = new URLSearchParams();
+  if (statusFilter && statusFilter !== 'ALL') params.append('status', statusFilter);
+  if (severity && severity !== 'ALL') params.append('severity', severity);
+
+  const url = `${API_BASE}/cases/${caseId}/suspicions${params.toString() ? `?${params.toString()}` : ''}`;
+  const res = await fetch(url, {
+    headers: {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch case suspicions: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function fetchReviewQueue(
+  caseId?: string,
+  statusFilter?: string,
+  severity?: string
+): Promise<import('../types/forensics').SuspicionItem[]> {
+  const token = getAuthToken();
+  const params = new URLSearchParams();
+  if (caseId && caseId !== 'ALL') params.append('case_id', caseId);
+  if (statusFilter && statusFilter !== 'ALL') params.append('status', statusFilter);
+  if (severity && severity !== 'ALL') params.append('severity', severity);
+
+  const url = `${API_BASE}/suspicions/queue${params.toString() ? `?${params.toString()}` : ''}`;
+  const res = await fetch(url, {
+    headers: {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch review queue: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+export async function createSuspicion(
+  caseId: string,
+  payload: import('../types/forensics').SuspicionCreatePayload
+): Promise<import('../types/forensics').SuspicionItem> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/cases/${caseId}/suspicions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to create suspicion record');
+  }
+  return res.json();
+}
+
+export async function updateSuspicion(
+  suspicionId: string,
+  payload: import('../types/forensics').SuspicionUpdatePayload
+): Promise<import('../types/forensics').SuspicionItem> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/suspicions/${suspicionId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to update suspicion record');
+  }
+  return res.json();
+}
+
+export async function convertSuspicionToFinding(
+  suspicionId: string,
+  resolutionNotes?: string
+): Promise<{ success: boolean; suspicion: import('../types/forensics').SuspicionItem; finding_id: string; message: string }> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/suspicions/${suspicionId}/convert-to-finding`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ resolution_notes: resolutionNotes }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Failed to convert suspicion to finding');
+  }
+  return res.json();
+}
+
+export async function deleteSuspicion(
+  suspicionId: string
+): Promise<{ success: boolean; message: string }> {
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/suspicions/${suspicionId}`, {
+    method: 'DELETE',
+    headers: {
+      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to delete suspicion: ${res.statusText}`);
+  }
+  return res.json();
+}
+
 
 
 

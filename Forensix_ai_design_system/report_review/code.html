@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Review — ForensiX AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-navy': '#1A1A1A',
+        'midnight-navy': '#252525',
+        'dark-slate': '#2E2E2E',
+        'slate-elevated': '#383838',
+        'forensic-white': '#F8FAFC',
+        'light-gray': '#CFCFCF',
+        'medium-gray': '#7D7D7D',
+        'muted-gray': '#9A9A9A',
+        'cyan-accent': '#CFCFCF',
+        'secondary-blue': '#545454',
+        'warning-amber': '#F59E0B',
+        'critical-red': '#EF4444',
+        'success-green': '#22C55E',
+        'primary': '#CFCFCF',
+        'on-primary': '#252525',
+        'primary-container': '#545454',
+        'on-primary-container': '#F8FAFC',
+        'secondary': '#CFCFCF',
+        'on-secondary': '#252525',
+        'secondary-container': '#383838',
+        'on-secondary-container': '#F8FAFC',
+        'surface': '#252525',
+        'on-surface': '#F8FAFC',
+        'surface-container': '#2E2E2E',
+        'on-surface-container': '#F8FAFC',
+        'surface-variant': '#383838',
+        'on-surface-variant': '#CFCFCF',
+        'outline': '#3D3D3D',
+        'outline-strong': '#545454',
+        'error': '#EF4444',
+        'on-error': '#1A1A1A',
+        'error-container': '#410004',
+        'on-error-container': '#FFB3AD',
+        'warning': '#F59E0B',
+        'on-warning': '#1A1A1A',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'success': '#22C55E',
+        'on-success': '#1A1A1A',
+        'success-container': '#003915',
+        'on-success-container': '#C5FFC9',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-deep-navy text-forensic-white font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Focused Review Header -->
+  <header class="h-14 bg-midnight-navy border-b border-outline px-6 flex items-center justify-between gap-4 shrink-0">
+    <div class="flex items-center gap-3">
+      <a href="#report-builder" class="inline-flex items-center gap-1.5 text-light-gray hover:text-forensic-white font-label text-label-md">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span>Report Builder</span>
+      </a>
+      <span class="text-muted-gray">/</span>
+      <span class="font-title text-title-md text-forensic-white">Final Pre-Generation Review</span>
+      <span class="font-mono text-mono-sm text-cyan-accent">CASE-2026-0012 · v1.1</span>
+    </div>
+    <button type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md">
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">description</span>
+      <span>Generate Forensic Report</span>
+    </button>
+  </header>
+
+  <main class="flex-1 p-6 max-w-6xl mx-auto w-full flex flex-col gap-6">
+    <div>
+      <h1 class="font-headline text-headline-lg text-forensic-white" data-design-text-token="headline-lg">Verify Report Contents Before Finalizing</h1>
+      <p class="font-body text-body-sm text-muted-gray mt-0.5">Confirm included/excluded evidence, suspicious items, and explicit separation of observed facts from reconstructed events and AI-assisted summaries.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section class="bg-midnight-navy border border-outline rounded p-5 flex flex-col gap-3">
+        <header class="flex items-center justify-between border-b border-outline pb-2">
+          <h2 class="font-title text-title-md text-forensic-white">Included Evidence (18)</h2>
+          <button type="button" class="text-cyan-accent hover:underline font-label text-label-md">Edit</button>
+        </header>
+        <p class="font-mono text-mono-sm text-light-gray">EVD-0001 through EVD-0018 (All SHA-256 hashes documented; EVD-0017 flagged HASH MISMATCH).</p>
+      </section>
+
+      <section class="bg-midnight-navy border border-outline rounded p-5 flex flex-col gap-3">
+        <header class="flex items-center justify-between border-b border-outline pb-2">
+          <h2 class="font-title text-title-md text-forensic-white">Excluded Evidence (2)</h2>
+          <button type="button" class="text-cyan-accent hover:underline font-label text-label-md">Edit</button>
+        </header>
+        <p class="font-mono text-mono-sm text-muted-gray">EVD-0019 (Duplicate OS temp cache), EVD-0020 (Unrelated scheduled backup log).</p>
+      </section>
+
+      <section class="bg-midnight-navy border border-outline rounded p-5 flex flex-col gap-3">
+        <header class="flex items-center justify-between border-b border-outline pb-2">
+          <h2 class="font-title text-title-md text-forensic-white">Suspicious Items (5)</h2>
+          <button type="button" class="text-cyan-accent hover:underline font-label text-label-md">Edit</button>
+        </header>
+        <p class="font-body text-body-sm text-light-gray">SUS-0004, SUS-0005, SUS-0006 included with explicit <span class="text-warning-amber">SUSPICIOUS</span> status labels.</p>
+      </section>
+
+      <section class="bg-midnight-navy border border-outline rounded p-5 flex flex-col gap-3">
+        <header class="flex items-center justify-between border-b border-outline pb-2">
+          <h2 class="font-title text-title-md text-forensic-white">Findings &amp; Timeline (2 Findings · 42 Events)</h2>
+          <button type="button" class="text-cyan-accent hover:underline font-label text-label-md">Edit</button>
+        </header>
+        <p class="font-body text-body-sm text-light-gray">FND-001 (CORRELATED), FND-002 (OBSERVED). Reconstructed event EVT-014 labeled Confidence: 82%.</p>
+      </section>
+    </div>
+
+    <section class="bg-midnight-navy border border-outline rounded p-5 flex flex-col gap-3">
+      <header class="flex items-center justify-between border-b border-outline pb-2">
+        <h2 class="font-title text-title-md text-forensic-white">Investigator Notes &amp; Limitations</h2>
+        <button type="button" class="text-cyan-accent hover:underline font-label text-label-md">Edit</button>
+      </header>
+      <p class="font-body text-body-sm text-light-gray">
+        <strong class="text-forensic-white">Limitations:</strong> Network packet captures for 10:30–10:40 UTC were unavailable (<span class="font-mono">UNKNOWN</span>). Deleted S3 object content could not be recovered. AI-assisted draft summaries are clearly marked and verified by Abhiram Allada.
+      </p>
+    </section>
+  </main>
+
+
+</body></html>

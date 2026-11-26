@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
+from backend.app.core.dependencies import get_current_active_user, verify_case_access
+from backend.app.models.user import User
 from backend.app.models.case import Case
 from backend.app.models.evidence import Evidence
 from backend.app.models.memory import MemoryAnalysisRecord
@@ -27,13 +29,9 @@ def analyze_memory_dump(
     case_id: str,
     payload: MemoryAnalysisRequest,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    case = db.query(Case).filter(Case.id == case_id).first()
-    if not case:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Case with ID '{case_id}' not found.",
-        )
+    case = verify_case_access(case_id, db, current_user, "WRITE")
 
     evidence = (
         db.query(Evidence)
@@ -71,13 +69,9 @@ def get_latest_memory_analysis(
     case_id: str,
     evidence_id: Optional[str] = Query(None),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    case = db.query(Case).filter(Case.id == case_id).first()
-    if not case:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Case with ID '{case_id}' not found.",
-        )
+    case = verify_case_access(case_id, db, current_user, "READ")
 
     query = db.query(MemoryAnalysisRecord).filter(MemoryAnalysisRecord.case_id == case_id)
     if evidence_id:
@@ -112,7 +106,13 @@ def get_latest_memory_analysis(
     response_model=List[ProcessItem],
     summary="List active processes extracted from volatile memory",
 )
-def get_memory_processes(case_id: str, db: Session = Depends(get_db)):
+def get_memory_processes(
+    case_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    case = verify_case_access(case_id, db, current_user, "READ")
+
     record = (
         db.query(MemoryAnalysisRecord)
         .filter(MemoryAnalysisRecord.case_id == case_id)
@@ -129,7 +129,13 @@ def get_memory_processes(case_id: str, db: Session = Depends(get_db)):
     response_model=List[NetworkItem],
     summary="List network socket endpoints extracted from volatile memory",
 )
-def get_memory_network(case_id: str, db: Session = Depends(get_db)):
+def get_memory_network(
+    case_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    case = verify_case_access(case_id, db, current_user, "READ")
+
     record = (
         db.query(MemoryAnalysisRecord)
         .filter(MemoryAnalysisRecord.case_id == case_id)
@@ -146,7 +152,13 @@ def get_memory_network(case_id: str, db: Session = Depends(get_db)):
     response_model=List[InjectedModuleItem],
     summary="List injected code regions and shellcode detected by malfind",
 )
-def get_memory_injections(case_id: str, db: Session = Depends(get_db)):
+def get_memory_injections(
+    case_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    case = verify_case_access(case_id, db, current_user, "READ")
+
     record = (
         db.query(MemoryAnalysisRecord)
         .filter(MemoryAnalysisRecord.case_id == case_id)

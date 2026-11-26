@@ -58,27 +58,27 @@ export const CasesPage: React.FC = () => {
 
   const { data: cases = [], isLoading } = useQuery({
     queryKey: ['cases', activeTab, searchTerm],
-    queryFn: () => fetchCases(activeTab, searchTerm),
+    queryFn: () => fetchCases(activeTab === 'All' ? undefined : activeTab, searchTerm || undefined),
   });
 
   const createMutation = useMutation({
     mutationFn: (payload: CaseCreatePayload) => createCase(payload),
     onSuccess: (newCase) => {
       queryClient.invalidateQueries({ queryKey: ['cases'] });
-      queryClient.invalidateQueries({ queryKey: ['systemStatus'] });
-      setActiveCaseId(newCase.id);
       setIsCreateModalOpen(false);
       setNewCaseNumber('');
       setNewCaseName('');
       setNewCaseDesc('');
+      setActiveCaseId(newCase.id);
+      navigate(`/cases/${newCase.id}`);
     },
     onError: (err: any) => {
-      alert(err.message || 'Error creating case');
+      alert(err.message || 'Failed to create case');
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: any }) =>
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<Case> }) =>
       updateCase(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cases'] });
@@ -100,19 +100,20 @@ export const CasesPage: React.FC = () => {
     },
   });
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
+  const handleCreateCase = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCaseName.trim()) return;
+    const generatedCaseNumber =
+      newCaseNumber.trim() || `CASE-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
     createMutation.mutate({
-      case_number: newCaseNumber.trim() || undefined,
+      case_number: generatedCaseNumber,
       name: newCaseName.trim(),
       description: newCaseDesc.trim() || undefined,
       investigator: newCaseInvestigator.trim() || 'A. Abhiram',
-      status: 'New',
     });
   };
 
-  const handleOpenEdit = (c: Case) => {
+  const handleOpenEditModal = (c: Case) => {
     setEditingCase(c);
     setEditName(c.name);
     setEditDesc(c.description || '');
@@ -132,7 +133,7 @@ export const CasesPage: React.FC = () => {
     });
   };
 
-  const handleExportJSON = async (c: Case) => {
+  const handleExportDossier = async (c: Case) => {
     try {
       const data = await exportCaseDossier(c.id);
       const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -146,7 +147,7 @@ export const CasesPage: React.FC = () => {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-    } catch (err) {
+    } catch {
       alert('Failed to export case JSON dossier.');
     }
   };
@@ -168,16 +169,16 @@ export const CasesPage: React.FC = () => {
 
   const getStatusBadge = (status: CaseStatus) => {
     const map: Record<CaseStatus, string> = {
-      New: 'bg-blue-500/10 text-blue-700 border-blue-200',
-      'Evidence Collected': 'bg-cyan-500/10 text-cyan-700 border-cyan-200',
-      Analyzing: 'bg-amber-500/10 text-amber-700 border-amber-200',
-      'Analysis Complete': 'bg-emerald-500/10 text-emerald-700 border-emerald-200',
-      'Review Required': 'bg-rose-500/10 text-rose-700 border-rose-200',
-      Archived: 'bg-slate-500/10 text-slate-700 border-slate-200',
+      New: 'bg-secondary-container text-on-secondary-container border-cyan-accent',
+      'Evidence Collected': 'bg-dark-slate text-forensic-white border-outline-strong',
+      Analyzing: 'bg-warning-container text-on-warning-container border-warning-amber',
+      'Analysis Complete': 'bg-success-container text-on-success-container border-success-green',
+      'Review Required': 'bg-error-container text-on-error-container border-critical-red',
+      Archived: 'bg-dark-slate text-muted-gray border-outline',
     };
     return (
       <span
-        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+        className={`px-2 py-0.5 rounded-sm text-xs font-semibold uppercase border font-label text-label-sm ${
           map[status] || map.New
         }`}
       >
@@ -187,38 +188,40 @@ export const CasesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner & Primary Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+    <div className="flex flex-col gap-6">
+      {/* Top Banner & Primary Actions (Official Design) */}
+      <section className="bg-midnight-navy border border-outline rounded p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Investigation Case Management
-          </h2>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Create, track, review, and archive digital forensic investigation cases with full audit provenance.
+          <h1 className="font-headline text-headline-md text-forensic-white font-bold">
+            Investigation Case Repository
+          </h1>
+          <p className="font-body text-body-sm text-light-gray mt-1">
+            Create, track, review, and archive digital forensic dockets with cryptographic audit provenance.
           </p>
         </div>
-        <button
-          onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1E50FF] hover:bg-blue-600 active:scale-[0.98] transition-all text-white text-xs font-semibold rounded-xl shadow-md shadow-blue-600/30 shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Investigation Case</span>
-        </button>
-      </div>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            onClick={() => navigate('/cases/new')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container rounded-sm text-xs font-semibold transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>New Investigation Case</span>
+          </button>
+        </div>
+      </section>
 
       {/* Filter Tabs and Search Bar */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-4">
+      <div className="bg-midnight-navy border border-outline rounded p-4 flex flex-col gap-3">
         {/* Status Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+        <div className="flex items-center gap-1 overflow-x-auto pb-1 text-xs">
           {STATUS_FILTERS.map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-3.5 py-1.5 rounded-xl font-semibold transition-colors shrink-0 ${
+              className={`px-3 py-1.5 rounded-sm font-label text-label-sm font-semibold transition-colors shrink-0 ${
                 activeTab === tab
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-dark-slate text-cyan-accent border border-outline'
+                  : 'text-light-gray hover:text-forensic-white hover:bg-dark-slate/50'
               }`}
             >
               {tab}
@@ -227,41 +230,41 @@ export const CasesPage: React.FC = () => {
         </div>
 
         {/* Search Input & Counter */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-slate-100">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-outline">
           <div className="relative w-full max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-muted-gray absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by case title, case number, or investigator..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-9 pr-4 py-1.5 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white placeholder-muted-gray focus:border-cyan-accent focus:outline-none"
             />
           </div>
-          <div className="text-xs text-slate-500 font-medium">
-            Found <strong className="text-slate-800">{cases.length}</strong> matching investigations
+          <div className="font-mono text-mono-sm text-muted-gray">
+            Found <strong className="text-forensic-white">{cases.length}</strong> active investigation dockets
           </div>
         </div>
       </div>
 
       {/* Cases Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <section className="bg-midnight-navy border border-outline rounded overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center text-xs text-slate-500 font-medium">
-            Loading investigation cases...
+          <div className="p-12 text-center text-xs text-muted-gray font-mono">
+            Loading investigation dockets and custody chains...
           </div>
         ) : cases.length === 0 ? (
-          <div className="p-12 text-center">
-            <Folder className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-            <p className="text-sm font-bold text-slate-700">No Investigation Cases Found</p>
-            <p className="text-xs text-slate-500 mt-1">
+          <div className="p-12 text-center flex flex-col items-center gap-3">
+            <Folder className="w-10 h-10 text-muted-gray" />
+            <p className="font-title text-title-md text-forensic-white">No Investigation Cases Found</p>
+            <p className="font-body text-body-sm text-muted-gray max-w-md">
               {searchTerm || activeTab !== 'All'
-                ? 'Try clearing the search filter.'
-                : 'Create a new investigation case to begin collecting evidence and analyzing artifacts.'}
+                ? 'Try clearing the search filter or switching to &ldquo;All&rdquo; tab.'
+                : 'Create a new investigation case to begin collecting evidence and analyzing volatile memory artifacts.'}
             </p>
             <button
-              onClick={() => setIsCreateModalOpen(true)}
-              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700"
+              onClick={() => navigate('/cases/new')}
+              className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-on-primary text-xs font-semibold rounded-sm hover:bg-primary-container"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create New Case</span>
@@ -270,100 +273,96 @@ export const CasesPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-                  <th className="py-3 px-5">Case Identifier</th>
-                  <th className="py-3 px-5">Investigation Title</th>
-                  <th className="py-3 px-5">Lead Investigator</th>
-                  <th className="py-3 px-5">Status</th>
-                  <th className="py-3 px-5">Created Date</th>
-                  <th className="py-3 px-5 text-right">Actions</th>
+              <thead className="bg-dark-slate border-b border-outline">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Case Identifier</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Investigation Title</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Lead Investigator</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Status</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Created Date</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+              <tbody className="divide-y divide-outline text-xs">
                 {cases.map((c: Case) => {
                   const isActive = c.id === activeCaseId;
                   return (
                     <tr
                       key={c.id}
-                      className={`hover:bg-slate-50/80 transition-colors ${
-                        isActive ? 'bg-blue-50/30' : ''
+                      className={`hover:bg-slate-elevated transition-colors ${
+                        isActive ? 'bg-dark-slate/40' : ''
                       }`}
                     >
-                      <td className="py-3.5 px-5 font-mono font-bold text-blue-600">
+                      <td className="px-4 py-3 font-mono text-mono-sm text-cyan-accent font-semibold">
                         <div className="flex items-center gap-2">
                           <span>{c.case_number}</span>
                           {isActive && (
-                            <span className="text-[10px] bg-blue-600 text-white font-sans px-1.5 py-0.2 rounded font-bold">
+                            <span className="text-[10px] bg-primary text-on-primary font-mono px-1.5 py-0.5 rounded-sm font-bold uppercase">
                               Active
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="py-3.5 px-5">
-                        <div className="font-bold text-slate-900 hover:text-blue-600 cursor-pointer" onClick={() => handleOpenCase(c)}>
+                      <td className="px-4 py-3">
+                        <div
+                          className="font-title text-title-sm text-forensic-white hover:text-cyan-accent cursor-pointer"
+                          onClick={() => handleOpenCase(c)}
+                        >
                           {c.name}
                         </div>
                         {c.description && (
-                          <div className="text-[11px] text-slate-500 truncate max-w-sm">
+                          <div className="font-body text-body-sm text-muted-gray truncate max-w-sm mt-0.5">
                             {c.description}
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-5">
-                        <div className="flex items-center gap-1.5 text-slate-800 font-medium">
-                          <User className="w-3.5 h-3.5 text-slate-400" />
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1.5 text-light-gray font-medium">
+                          <User className="w-3.5 h-3.5 text-muted-gray" />
                           <span>{c.investigator}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-5">{getStatusBadge(c.status)}</td>
-                      <td className="py-3.5 px-5 text-slate-500">
-                        <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <td className="px-4 py-3">{getStatusBadge(c.status)}</td>
+                      <td className="px-4 py-3 text-muted-gray font-mono text-mono-sm">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-muted-gray" />
                           <span>{new Date(c.created_at).toLocaleDateString()}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-5 text-right">
-                        <div className="inline-flex items-center gap-2">
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleOpenCase(c)}
-                            title="Open Investigation Dossier"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold text-xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-dark-slate hover:bg-slate-elevated text-cyan-accent border border-outline rounded-sm font-label text-label-sm font-semibold transition-colors"
                           >
                             <span>Open</span>
                             <ArrowRight className="w-3 h-3" />
                           </button>
-
                           <button
-                            onClick={() => handleOpenEdit(c)}
-                            title="Rename / Edit"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-
-                          <button
-                            onClick={() => handleExportJSON(c)}
-                            title="Export JSON Dossier"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                            onClick={() => handleExportDossier(c)}
+                            className="p-1 text-light-gray hover:text-forensic-white hover:bg-dark-slate rounded-sm"
+                            title="Export Dossier"
                           >
                             <Download className="w-3.5 h-3.5" />
                           </button>
-
-                          {c.status !== 'Archived' && (
-                            <button
-                              onClick={() => archiveMutation.mutate(c.id)}
-                              title="Archive Case"
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-amber-700 hover:bg-amber-50"
-                            >
-                              <Archive className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-
+                          <button
+                            onClick={() => handleOpenEditModal(c)}
+                            className="p-1 text-light-gray hover:text-forensic-white hover:bg-dark-slate rounded-sm"
+                            title="Edit Case"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => archiveMutation.mutate(c.id)}
+                            className="p-1 text-warning-amber hover:bg-dark-slate rounded-sm"
+                            title="Archive"
+                          >
+                            <Archive className="w-3.5 h-3.5" />
+                          </button>
                           <button
                             onClick={() => handleDeleteCase(c)}
-                            title="Delete Case Record"
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                            className="p-1 text-critical-red hover:bg-dark-slate rounded-sm"
+                            title="Delete"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -376,92 +375,92 @@ export const CasesPage: React.FC = () => {
             </table>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* New Case Modal */}
+      {/* Create Case Modal (Dark Theme) */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-midnight-navy border border-outline rounded max-w-lg w-full p-6 text-forensic-white relative shadow-2xl animate-in fade-in duration-150">
             <button
               onClick={() => setIsCreateModalOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600"
+              className="absolute top-4 right-4 text-muted-gray hover:text-forensic-white"
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="text-lg font-bold text-slate-900 mb-1">
-              Initialize New Investigation Case
+            <h3 className="font-headline text-title-md text-forensic-white mb-1">
+              Initiate New Investigation Docket
             </h3>
-            <p className="text-xs text-slate-500 mb-5">
-              Enter the investigation metadata. Evidence and chain of custody will be bound to this case.
+            <p className="font-body text-body-sm text-muted-gray mb-4">
+              Enter formal case parameters conforming to ISO/IEC 27037 standards.
             </p>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4">
+            <form onSubmit={handleCreateCase} className="flex flex-col gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Investigation Name *
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                  Case Identifier (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. CASE-2026-0012"
+                  value={newCaseNumber}
+                  onChange={(e) => setNewCaseNumber(e.target.value)}
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-forensic-white font-mono text-mono-sm focus:border-cyan-accent focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                  Investigation Title *
                 </label>
                 <input
                   type="text"
                   required
+                  placeholder="e.g. Suspicious Cloud Account Activity"
                   value={newCaseName}
                   onChange={(e) => setNewCaseName(e.target.value)}
-                  placeholder="e.g., Endpoint Breach Triage - Host 04"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Custom Case ID (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={newCaseNumber}
-                  onChange={(e) => setNewCaseNumber(e.target.value)}
-                  placeholder="Leave blank to auto-generate (e.g., CAS-179466...)"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Description / Incident Scope
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                  Incident Briefing / Scope
                 </label>
                 <textarea
                   rows={3}
+                  placeholder="Describe initial detection indicators, affected hosts, cloud accounts..."
                   value={newCaseDesc}
                   onChange={(e) => setNewCaseDesc(e.target.value)}
-                  placeholder="Provide scope, suspected intrusion vectors, and affected endpoints..."
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Lead Investigator
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                  Lead Forensic Examiner
                 </label>
                 <input
                   type="text"
                   value={newCaseInvestigator}
                   onChange={(e) => setNewCaseInvestigator(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3">
+              <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-600 text-xs font-semibold rounded-xl hover:bg-slate-50"
+                  className="px-4 py-2 bg-dark-slate border border-outline text-light-gray rounded-sm text-xs font-semibold hover:text-forensic-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-md disabled:opacity-50"
+                  className="px-5 py-2 bg-primary text-on-primary rounded-sm text-xs font-semibold hover:bg-primary-container hover:text-on-primary-container disabled:opacity-50"
                 >
-                  {createMutation.isPending ? 'Creating Case...' : 'Create Case'}
+                  {createMutation.isPending ? 'Initiating...' : 'Create Docket'}
                 </button>
               </div>
             </form>
@@ -469,30 +468,26 @@ export const CasesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Edit / Rename Modal */}
+      {/* Edit Case Modal */}
       {editingCase && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-midnight-navy border border-outline rounded max-w-lg w-full p-6 text-forensic-white relative shadow-2xl animate-in fade-in duration-150">
             <button
               onClick={() => setEditingCase(null)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600"
+              className="absolute top-4 right-4 text-muted-gray hover:text-forensic-white"
             >
               <X className="w-5 h-5" />
             </button>
-            <h3 className="text-lg font-bold text-slate-900 mb-1">
-              Rename / Edit Investigation Case
+            <h3 className="font-headline text-title-md text-forensic-white mb-1">
+              Edit Investigation Metadata
             </h3>
-            <p className="text-xs text-slate-500 mb-5">
-              Update name or investigator credentials for case{' '}
-              <strong className="text-slate-700 font-mono">
-                {editingCase.case_number}
-              </strong>
-              .
+            <p className="font-body text-body-sm text-muted-gray mb-4">
+              Update case title, incident description, and lead investigator credentials.
             </p>
 
-            <form onSubmit={handleSaveEdit} className="space-y-4">
+            <form onSubmit={handleSaveEdit} className="flex flex-col gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
                   Investigation Name *
                 </label>
                 <input
@@ -500,48 +495,48 @@ export const CasesPage: React.FC = () => {
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Description / Incident Notes
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                  Description / Incident Briefing
                 </label>
                 <textarea
                   rows={3}
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
                   Lead Investigator
                 </label>
                 <input
                   type="text"
                   value={editInvestigator}
                   onChange={(e) => setEditInvestigator(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3">
+              <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setEditingCase(null)}
-                  className="px-4 py-2 border border-slate-200 text-slate-600 text-xs font-semibold rounded-xl hover:bg-slate-50"
+                  className="px-4 py-2 bg-dark-slate border border-outline text-light-gray rounded-sm text-xs font-semibold hover:text-forensic-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updateMutation.isPending}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-md disabled:opacity-50"
+                  className="px-5 py-2 bg-primary text-on-primary rounded-sm text-xs font-semibold hover:bg-primary-container hover:text-on-primary-container disabled:opacity-50"
                 >
-                  {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+                  {updateMutation.isPending ? 'Saving...' : 'Save Dossier'}
                 </button>
               </div>
             </form>

@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Evidence — ForensiX AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-navy': '#1A1A1A',
+        'midnight-navy': '#252525',
+        'dark-slate': '#2E2E2E',
+        'slate-elevated': '#383838',
+        'forensic-white': '#F8FAFC',
+        'light-gray': '#CFCFCF',
+        'medium-gray': '#7D7D7D',
+        'muted-gray': '#9A9A9A',
+        'cyan-accent': '#CFCFCF',
+        'secondary-blue': '#545454',
+        'warning-amber': '#F59E0B',
+        'critical-red': '#EF4444',
+        'success-green': '#22C55E',
+        'primary': '#CFCFCF',
+        'on-primary': '#252525',
+        'primary-container': '#545454',
+        'on-primary-container': '#F8FAFC',
+        'secondary': '#CFCFCF',
+        'on-secondary': '#252525',
+        'secondary-container': '#383838',
+        'on-secondary-container': '#F8FAFC',
+        'surface': '#252525',
+        'on-surface': '#F8FAFC',
+        'surface-container': '#2E2E2E',
+        'on-surface-container': '#F8FAFC',
+        'surface-variant': '#383838',
+        'on-surface-variant': '#CFCFCF',
+        'outline': '#3D3D3D',
+        'outline-strong': '#545454',
+        'error': '#EF4444',
+        'on-error': '#1A1A1A',
+        'error-container': '#410004',
+        'on-error-container': '#FFB3AD',
+        'warning': '#F59E0B',
+        'on-warning': '#1A1A1A',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'success': '#22C55E',
+        'on-success': '#1A1A1A',
+        'success-container': '#003915',
+        'on-success-container': '#C5FFC9',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-deep-navy text-forensic-white font-body min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Focused Task Flow Header -->
+  <header class="h-14 bg-midnight-navy border-b border-outline px-6 flex items-center justify-between gap-4 shrink-0">
+    <div class="flex items-center gap-3">
+      <a href="#case-workspace" class="inline-flex items-center gap-1.5 text-light-gray hover:text-forensic-white font-label text-label-md">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span>CASE-2026-0012</span>
+      </a>
+      <span class="text-muted-gray">/</span>
+      <span class="font-title text-title-md text-forensic-white">Add Authorized Evidence</span>
+    </div>
+    <span class="px-2.5 py-1 rounded-sm bg-dark-slate border border-outline-strong font-label text-label-sm text-light-gray uppercase">READ-ONLY INTAKE</span>
+  </header>
+
+  <main class="flex-1 p-8 flex justify-center">
+    <form class="w-full max-w-4xl bg-midnight-navy border border-outline rounded p-8 flex flex-col gap-6 self-start" onsubmit="return false;">
+      <header class="border-b border-outline pb-4">
+        <h1 class="font-headline text-headline-lg text-forensic-white" data-design-text-token="headline-lg">Import or Connect Evidence Source</h1>
+        <p class="font-body text-body-sm text-muted-gray mt-1">All imported artifacts are hashed (SHA-256) on intake and mounted as read-only working copies.</p>
+      </header>
+
+      <!-- Authorized Source Type Grid -->
+      <div class="flex flex-col gap-2">
+        <span class="font-label text-label-md text-light-gray">Evidence Source Type</span>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button type="button" class="text-left p-3 rounded-sm bg-dark-slate border border-cyan-accent flex flex-col gap-1">
+            <span class="material-symbols-outlined text-[18px] text-forensic-white" aria-hidden="true">cloud_download</span>
+            <span class="font-title text-title-sm text-forensic-white">Cloud Audit Logs</span>
+          </button>
+          <button type="button" class="text-left p-3 rounded-sm bg-deep-navy border border-outline hover:border-outline-strong flex flex-col gap-1">
+            <span class="material-symbols-outlined text-[18px] text-light-gray" aria-hidden="true">hard_drive</span>
+            <span class="font-title text-title-sm text-light-gray">Forensic Disk Image</span>
+          </button>
+          <button type="button" class="text-left p-3 rounded-sm bg-deep-navy border border-outline hover:border-outline-strong flex flex-col gap-1">
+            <span class="material-symbols-outlined text-[18px] text-light-gray" aria-hidden="true">memory</span>
+            <span class="font-title text-title-sm text-light-gray">Memory Image</span>
+          </button>
+          <button type="button" class="text-left p-3 rounded-sm bg-deep-navy border border-outline hover:border-outline-strong flex flex-col gap-1">
+            <span class="material-symbols-outlined text-[18px] text-light-gray" aria-hidden="true">smartphone</span>
+            <span class="font-title text-title-sm text-light-gray">Mobile Extraction</span>
+          </button>
+          <button type="button" class="text-left p-3 rounded-sm bg-deep-navy border border-outline hover:border-outline-strong flex flex-col gap-1">
+            <span class="material-symbols-outlined text-[18px] text-light-gray" aria-hidden="true">folder</span>
+            <span class="font-title text-title-sm text-light-gray">Evidence Folder</span>
+          </button>
+          <button type="button" class="text-left p-3 rounded-sm bg-deep-navy border border-outline hover:border-outline-strong flex flex-col gap-1">
+            <span class="material-symbols-outlined text-[18px] text-light-gray" aria-hidden="true">web</span>
+            <span class="font-title text-title-sm text-light-gray">Browser Artifacts</span>
+          </button>
+          <button type="button" class="text-left p-3 rounded-sm bg-deep-navy border border-outline hover:border-outline-strong flex flex-col gap-1">
+            <span class="material-symbols-outlined text-[18px] text-light-gray" aria-hidden="true">lan</span>
+            <span class="font-title text-title-sm text-light-gray">Network Logs</span>
+          </button>
+          <button type="button" class="text-left p-3 rounded-sm bg-deep-navy border border-outline hover:border-outline-strong flex flex-col gap-1">
+            <span class="material-symbols-outlined text-[18px] text-light-gray" aria-hidden="true">terminal</span>
+            <span class="font-title text-title-sm text-light-gray">System Logs</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- File Drop / Path & Intake Metadata -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="md:col-span-2 bg-dark-slate border border-dashed border-outline-strong rounded p-6 flex flex-col items-center text-center gap-2">
+          <span class="material-symbols-outlined text-[28px] text-light-gray" aria-hidden="true">upload_file</span>
+          <span class="font-title text-title-sm text-forensic-white">Select forensic evidence file or acquisition manifest</span>
+          <span class="font-body text-body-sm text-muted-gray">Supports .E01, .raw, .mem, .json, .csv, .evtx, .tar, .zip</span>
+          <button type="button" class="mt-2 px-4 py-1.5 rounded-sm bg-midnight-navy border border-outline-strong text-forensic-white font-label text-label-md hover:bg-slate-elevated">Browse Workstation</button>
+        </div>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-gray">Evidence ID</span>
+          <input type="text" value="EVD-0019" class="w-full px-3 py-2 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-mono text-mono-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-gray">Acquisition Timestamp (UTC)</span>
+          <input type="text" value="2026-11-26 11:20:00 UTC" class="w-full px-3 py-2 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-mono text-mono-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+        </label>
+
+        <label class="flex flex-col gap-1.5 md:col-span-2">
+          <span class="font-label text-label-md text-light-gray">Expected SHA-256 Hash (Optional Intake Verification)</span>
+          <input type="text" placeholder="64-character hexadecimal SHA-256 digest" class="w-full px-3 py-2 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white placeholder-muted-gray font-mono text-mono-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+        </label>
+      </div>
+
+      <footer class="border-t border-outline pt-5 flex items-center justify-between gap-3">
+        <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-success-green">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified_user</span>
+          <span>Chain-of-custody entry will be recorded under Abhiram Allada</span>
+        </span>
+        <div class="flex items-center gap-3">
+          <button type="button" class="px-4 py-2 rounded-sm bg-dark-slate text-light-gray border border-outline-strong font-label text-label-md">Cancel</button>
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
+            <span>Ingest &amp; Verify Hash</span>
+          </button>
+        </div>
+      </footer>
+    </form>
+  </main>
+
+
+</body></html>

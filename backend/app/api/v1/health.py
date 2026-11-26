@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
+from backend.app.core.mongodb import check_mongodb_connection
 from backend.app.models.case import Case
 from backend.app.models.evidence import Evidence
 from backend.app.api.v1.schemas import SystemStatusResponse
@@ -37,6 +38,8 @@ def system_status(db: Session = Depends(get_db)):
     except Exception:
         db_connected = False
 
+    mongo_info = check_mongodb_connection()
+
     return SystemStatusResponse(
         app_name=settings.APP_NAME,
         app_version=settings.APP_VERSION,
@@ -44,6 +47,8 @@ def system_status(db: Session = Depends(get_db)):
         environment=settings.APP_ENV,
         status="ONLINE" if db_connected else "DEGRADED",
         database_connected=db_connected,
+        mongodb_connected=mongo_info.get("connected", False),
+        mongodb_status="ONLINE" if mongo_info.get("connected") else "STANDBY (SQLite Fallback)",
         active_cases_count=cases_count,
         total_evidence_count=evidence_count,
         system_time=datetime.now(timezone.utc)

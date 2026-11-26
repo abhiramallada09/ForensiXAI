@@ -21,6 +21,17 @@ import { ReportsPage } from './pages/ReportsPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { AboutPage } from './pages/AboutPage';
+import { SuspiciousQueuePage } from './pages/SuspiciousQueuePage';
+import { CustodyAuditPage } from './pages/CustodyAuditPage';
+import { EvidenceGraphPage } from './pages/EvidenceGraphPage';
+import { FindingsPage } from './pages/FindingsPage';
+import { SystemStatusPage } from './pages/SystemStatusPage';
+import { MfaPage } from './pages/MfaPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { SetupPage } from './pages/SetupPage';
+import { CreateCasePage } from './pages/CreateCasePage';
+import { AddEvidencePage } from './pages/AddEvidencePage';
+import { NotificationsPage } from './pages/NotificationsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -60,8 +71,13 @@ export const App: React.FC = () => {
         <CaseProvider>
           <BrowserRouter>
             <Routes>
-              {/* Public Authentication Route */}
+              {/* Public Authentication & Onboarding Routes */}
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/signup" element={<RegisterPage />} />
+              <Route path="/mfa-verification" element={<MfaPage />} />
+              <Route path="/mfa" element={<MfaPage />} />
+              <Route path="/setup" element={<SetupPage />} />
 
               {/* Protected Investigation Console Routes */}
               <Route
@@ -74,10 +90,18 @@ export const App: React.FC = () => {
               >
                 <Route index element={<DashboardPage />} />
                 <Route path="cases" element={<CasesPage />} />
-                <Route path="cases/new" element={<CasesPage />} />
+                <Route path="cases/new" element={<CreateCasePage />} />
+                <Route path="create-case" element={<CreateCasePage />} />
                 <Route path="cases/:id" element={<CaseDetailPage />} />
+                <Route path="cases/:id/add-evidence" element={<AddEvidencePage />} />
+                <Route path="add-evidence" element={<AddEvidencePage />} />
+                <Route path="evidence/add" element={<AddEvidencePage />} />
                 <Route path="evidence" element={<EvidencePage />} />
                 <Route path="evidence/:id" element={<EvidenceDetailPage />} />
+                <Route path="evidence-graph" element={<EvidenceGraphPage />} />
+                <Route path="findings" element={<FindingsPage />} />
+                <Route path="review-queue" element={<SuspiciousQueuePage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="memory" element={<MemoryAnalysisPage />} />
                 <Route path="timeline" element={<TimelinePage />} />
                 <Route path="correlation" element={<CorrelationPage />} />
@@ -85,7 +109,11 @@ export const App: React.FC = () => {
                 <Route path="timestamps" element={<TimestampReconstructionPage />} />
                 <Route path="anti-forensics" element={<AntiForensicsPage />} />
                 <Route path="cloud" element={<CloudEvidencePage />} />
+                <Route path="cloud-sources" element={<CloudEvidencePage />} />
                 <Route path="reports" element={<ReportsPage />} />
+                <Route path="custody" element={<CustodyAuditPage />} />
+                <Route path="audit-log" element={<CustodyAuditPage />} />
+                <Route path="system-status" element={<SystemStatusPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="about" element={<AboutPage />} />

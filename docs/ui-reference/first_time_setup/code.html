@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>First-Time Setup — ForensiX AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-navy': '#1A1A1A',
+        'midnight-navy': '#252525',
+        'dark-slate': '#2E2E2E',
+        'slate-elevated': '#383838',
+        'forensic-white': '#F8FAFC',
+        'light-gray': '#CFCFCF',
+        'medium-gray': '#7D7D7D',
+        'muted-gray': '#9A9A9A',
+        'cyan-accent': '#CFCFCF',
+        'secondary-blue': '#545454',
+        'warning-amber': '#F59E0B',
+        'critical-red': '#EF4444',
+        'success-green': '#22C55E',
+        'primary': '#CFCFCF',
+        'on-primary': '#252525',
+        'primary-container': '#545454',
+        'on-primary-container': '#F8FAFC',
+        'secondary': '#CFCFCF',
+        'on-secondary': '#252525',
+        'secondary-container': '#383838',
+        'on-secondary-container': '#F8FAFC',
+        'surface': '#252525',
+        'on-surface': '#F8FAFC',
+        'surface-container': '#2E2E2E',
+        'on-surface-container': '#F8FAFC',
+        'surface-variant': '#383838',
+        'on-surface-variant': '#CFCFCF',
+        'outline': '#3D3D3D',
+        'outline-strong': '#545454',
+        'error': '#EF4444',
+        'on-error': '#1A1A1A',
+        'error-container': '#410004',
+        'on-error-container': '#FFB3AD',
+        'warning': '#F59E0B',
+        'on-warning': '#1A1A1A',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'success': '#22C55E',
+        'on-success': '#1A1A1A',
+        'success-container': '#003915',
+        'on-success-container': '#C5FFC9',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-deep-navy text-forensic-white font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="min-h-[1024px] flex items-center justify-center p-8" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="w-full max-w-2xl bg-midnight-navy border border-outline rounded p-8 flex flex-col gap-6">
+
+      <!-- Header & Step Counter -->
+      <header class="flex flex-wrap items-center justify-between gap-4 border-b border-outline pb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-sm bg-primary-container border border-secondary-blue flex items-center justify-center text-forensic-white">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">policy</span>
+          </div>
+          <div>
+            <h1 class="font-headline text-headline-lg text-forensic-white" data-design-text-token="headline-lg">ForensiX AI Workspace Setup</h1>
+            <p class="font-body text-body-sm text-muted-gray" data-design-text-token="body-sm">Configure your forensic lab environment before opening your first case.</p>
+          </div>
+        </div>
+        <span class="font-mono text-mono-sm text-light-gray px-2.5 py-1 rounded-sm bg-dark-slate border border-outline" data-design-text-token="mono-sm">STEP 1 OF 6</span>
+      </header>
+
+      <!-- 6-Step Onboarding Progress Strip -->
+      <nav aria-label="Setup steps" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+        <div class="bg-dark-slate border border-cyan-accent rounded-sm p-2.5 flex flex-col gap-0.5">
+          <span class="font-mono text-mono-sm text-forensic-white">01</span>
+          <span class="font-label text-label-sm text-forensic-white">Workspace</span>
+        </div>
+        <div class="bg-deep-navy border border-outline rounded-sm p-2.5 flex flex-col gap-0.5">
+          <span class="font-mono text-mono-sm text-muted-gray">02</span>
+          <span class="font-label text-label-sm text-muted-gray">Organization</span>
+        </div>
+        <div class="bg-deep-navy border border-outline rounded-sm p-2.5 flex flex-col gap-0.5">
+          <span class="font-mono text-mono-sm text-muted-gray">03</span>
+          <span class="font-label text-label-sm text-muted-gray">Storage</span>
+        </div>
+        <div class="bg-deep-navy border border-outline rounded-sm p-2.5 flex flex-col gap-0.5">
+          <span class="font-mono text-mono-sm text-muted-gray">04</span>
+          <span class="font-label text-label-sm text-muted-gray">Cloud (Opt)</span>
+        </div>
+        <div class="bg-deep-navy border border-outline rounded-sm p-2.5 flex flex-col gap-0.5">
+          <span class="font-mono text-mono-sm text-muted-gray">05</span>
+          <span class="font-label text-label-sm text-muted-gray">AI (Opt)</span>
+        </div>
+        <div class="bg-deep-navy border border-outline rounded-sm p-2.5 flex flex-col gap-0.5">
+          <span class="font-mono text-mono-sm text-muted-gray">06</span>
+          <span class="font-label text-label-sm text-muted-gray">Complete</span>
+        </div>
+      </nav>
+
+      <!-- Step 1 Form: Create Investigation Workspace -->
+      <form class="flex flex-col gap-5" onsubmit="return false;">
+        <div>
+          <h2 class="font-title text-title-md text-forensic-white" data-design-text-token="title-md">Step 1: Create Investigation Workspace</h2>
+          <p class="font-body text-body-sm text-muted-gray mt-0.5" data-design-text-token="body-sm">Define the primary workspace where cases, evidence hashes, and audit logs are isolated.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label class="flex flex-col gap-1.5 md:col-span-2">
+            <span class="font-label text-label-md text-light-gray" data-design-text-token="label-md">Workspace Name</span>
+            <input type="text" value="Apex DFIR Primary Lab" class="w-full px-3 py-2.5 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-light-gray" data-design-text-token="label-md">Case ID Prefix</span>
+            <input type="text" value="CASE-2026-" class="w-full px-3 py-2.5 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-mono text-mono-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-light-gray" data-design-text-token="label-md">Evidence Timestamp Standard</span>
+            <select class="w-full px-3 py-2.5 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+              <option selected>UTC (Recommended for DFIR)</option>
+              <option>Local Workstation Timezone</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="bg-dark-slate border border-outline rounded-sm p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-[18px] text-success-green" aria-hidden="true">verified_user</span>
+            <span class="font-body text-body-sm text-light-gray">SHA-256 intake verification and read-only evidence locking enabled by default.</span>
+          </div>
+        </div>
+
+        <footer class="border-t border-outline pt-5 flex flex-wrap items-center justify-between gap-3">
+          <button type="button" class="px-4 py-2 rounded-sm bg-dark-slate text-light-gray border border-outline-strong hover:bg-slate-elevated font-label text-label-md">
+            Skip Optional Cloud &amp; AI Setup
+          </button>
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+            <span>Continue to Organization</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </footer>
+      </form>
+
+    </div>
+  </main>
+
+
+</body></html>

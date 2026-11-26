@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List, Any, Dict
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, model_validator
 
 
 VALID_CASE_STATUSES = [
@@ -19,6 +19,8 @@ VALID_EVIDENCE_CATEGORIES = [
     "Application Log",
     "Cloud Log",
     "Network Evidence",
+    "Disk and Storage",
+    "Forensic Image",
     "Other",
 ]
 
@@ -164,6 +166,8 @@ class SystemStatusResponse(BaseModel):
     environment: str
     status: str
     database_connected: bool
+    mongodb_connected: Optional[bool] = False
+    mongodb_status: Optional[str] = "Standby"
     active_cases_count: int
     total_evidence_count: int
     system_time: datetime
@@ -193,6 +197,10 @@ class ForensicFindingResponse(ForensicFindingBase):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+FindingResponse = ForensicFindingResponse
+
 
 
 class CorrelatedEventItem(BaseModel):
@@ -569,15 +577,32 @@ class CloudCorrelationsSummaryResponse(BaseModel):
 
 class UserSignUp(BaseModel):
     email: str = Field(..., min_length=3, max_length=255, json_schema_extra={"example": "investigator@forensix.ai"})
-    username: str = Field(..., min_length=3, max_length=100, json_schema_extra={"example": "abhiram"})
-    password: str = Field(..., min_length=6, max_length=128, json_schema_extra={"example": "Password123!"})
+    username: Optional[str] = Field(None, min_length=2, max_length=100, json_schema_extra={"example": "abhiram"})
+    password: str = Field(..., min_length=8, max_length=128, json_schema_extra={"example": "ForensicPass2026!"})
     full_name: Optional[str] = Field("A. Abhiram", max_length=255)
-    role: Optional[str] = Field("Lead Forensic Examiner", max_length=100)
+    role: Optional[str] = Field("INVESTIGATOR", max_length=100)
+    organization: Optional[str] = Field("ForensiX Incident Response", max_length=255)
+
+    @model_validator(mode="after")
+    def resolve_username(self):
+        if not self.username:
+            self.username = self.email.split("@")[0]
+        return self
 
 
 class UserLogin(BaseModel):
-    username_or_email: str = Field(..., min_length=1, json_schema_extra={"example": "abhiram"})
-    password: str = Field(..., min_length=1, json_schema_extra={"example": "Password123!"})
+    username_or_email: Optional[str] = Field(None, json_schema_extra={"example": "abhiram"})
+    email: Optional[str] = None
+    username: Optional[str] = None
+    password: str = Field(..., min_length=1, json_schema_extra={"example": "ForensicPass2026!"})
+
+    @model_validator(mode="after")
+    def resolve_identifier(self):
+        if not self.username_or_email:
+            self.username_or_email = self.email or self.username
+        if not self.username_or_email:
+            raise ValueError("Must provide username_or_email, email, or username.")
+        return self
 
 
 class UserResponse(BaseModel):
@@ -586,8 +611,97 @@ class UserResponse(BaseModel):
     username: str
     full_name: Optional[str] = None
     role: str
+    organization: Optional[str] = "ForensiX Incident Response"
+    profile_photo: Optional[str] = None
+    account_status: Optional[str] = "ACTIVE"
     is_active: bool
+    last_login: Optional[datetime] = None
+    preferences_json: Optional[Dict[str, Any]] = None
     created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PasswordChangeRequest(BaseModel):
+    old_password: Optional[str] = Field(None, min_length=1)
+    current_password: Optional[str] = Field(None, min_length=1)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @model_validator(mode="after")
+    def resolve_old_password(self):
+        if not self.old_password:
+            self.old_password = self.current_password
+        if not self.old_password:
+            raise ValueError("Must provide old_password or current_password.")
+        return self
+
+
+class UserProfileUpdateRequest(BaseModel):
+    full_name: Optional[str] = Field(None, max_length=255)
+    username: Optional[str] = Field(None, min_length=2, max_length=100)
+    email: Optional[str] = Field(None, min_length=3, max_length=255)
+    profile_photo: Optional[str] = Field(None, max_length=512)
+    organization: Optional[str] = Field(None, max_length=255)
+    preferences_json: Optional[Dict[str, Any]] = None
+
+
+class PasswordChangeResponse(BaseModel):
+    success: bool
+    message: str
+    access_token: Optional[str] = None
+    token_type: Optional[str] = "bearer"
+
+
+class CloudConnectionTestRequest(BaseModel):
+    provider: str = Field(..., description="AWS, Azure, GCP, or CloudDatabase")
+    resource_name: str = Field(..., description="Bucket, container, or cloud database name (e.g., s3://forensic-audit-east1)")
+    region: str = Field("us-east-1", description="Cloud provider region")
+    endpoint_uri: Optional[str] = None
+    auth_type: str = Field("API_KEY", description="API_KEY, IAM_ROLE, or CONNECTION_STRING")
+    access_key_id: Optional[str] = None
+    secret_access_key: Optional[str] = None
+
+
+class CloudConnectionTestResponse(BaseModel):
+    status: str  # "CONNECTED", "FAILED"
+    provider: str
+    resource_name: str
+    region: str
+    latency_ms: float
+    message: str
+    active_streams: List[str] = []
+
+
+class CloudSyncRequest(BaseModel):
+    provider: str = Field(..., description="AWS, Azure, GCP, or CloudDatabase")
+    resource_name: str = Field(..., description="Cloud storage/database name")
+    region: str = Field("us-east-1")
+    event_limit: int = Field(25, ge=1, le=500)
+
+
+class CloudSyncResponse(BaseModel):
+    success: bool
+    case_id: str
+    provider: str
+    resource_name: str
+    events_ingested: int
+    anti_forensic_evasion_detected: int
+    message: str
+    records: List[CloudEvidenceItemResponse] = []
+
+
+class CaseMemberAdd(BaseModel):
+    user_id: str
+    case_role: str = Field("INVESTIGATOR", description="LEAD, INVESTIGATOR, ANALYST, VIEWER")
+
+
+class CaseMemberResponse(BaseModel):
+    id: str
+    case_id: str
+    user_id: str
+    username: str
+    full_name: Optional[str] = None
+    case_role: str
+    assigned_at: datetime
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -595,6 +709,97 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+# ----------------- Chain of Custody Schemas (FRE 901/902) -----------------
+
+class CustodyLogResponse(BaseModel):
+    id: str
+    case_id: str
+    evidence_id: Optional[str] = None
+    user_id: Optional[str] = None
+    action: str
+    performed_by: str
+    timestamp: datetime
+    evidence_hash: Optional[str] = None
+    fre_standard: str
+    ip_address: Optional[str] = None
+    details: Optional[str] = None
+    tamper_seal_signature: str
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CustodyVerificationResponse(BaseModel):
+    case_id: str
+    is_intact: bool
+    total_records: int
+    verified_count: int
+    anomalous_count: int
+    fre_rule: str
+    anomalies: List[Dict[str, Any]] = []
+
+
+# ----------------- Phase 9: Analyst Suspicion & Review Queue -----------------
+
+class SuspicionCreate(BaseModel):
+    case_id: Optional[str] = None
+    evidence_id: Optional[str] = None
+    suspicion_type: str = Field(default="Other", description="Timestamp Inconsistency, Possible File Deletion, Possible Log Tampering, Unusual User Activity, Suspicious Cloud Activity, Metadata Inconsistency, Hash Mismatch, Missing Expected Evidence, Other")
+    title: str = Field(..., min_length=3, max_length=255)
+    analyst_note: Optional[str] = None
+    description: Optional[str] = None
+    severity: str = Field(default="MEDIUM", description="LOW, MEDIUM, HIGH, CRITICAL")
+    related_evidence: List[str] = []
+    flagged_by: Optional[str] = None
+
+
+class SuspicionUpdate(BaseModel):
+    title: Optional[str] = None
+    suspicion_type: Optional[str] = None
+    analyst_note: Optional[str] = None
+    description: Optional[str] = None
+    severity: Optional[str] = None
+    status: Optional[str] = None
+    resolution_notes: Optional[str] = None
+    related_evidence: Optional[List[str]] = None
+
+
+class SuspicionResponse(BaseModel):
+    id: str
+    suspicion_id: Optional[str] = None
+    case_id: str
+    evidence_id: Optional[str] = None
+    created_by_user_id: Optional[str] = None
+    suspicion_type: str
+    title: str
+    analyst_note: str
+    description: Optional[str] = None
+    severity: str
+    status: str
+    flagged_by: str
+    related_evidence: List[str] = []
+    converted_finding_id: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SuspicionSummaryResponse(BaseModel):
+    total_suspicions: int
+    needs_review_count: int
+    under_investigation_count: int
+    resolved_count: int
+    converted_count: int
+    suspicions: List[SuspicionResponse] = []
+
+
+class SuspicionConvertToFindingRequest(BaseModel):
+    finding_title: Optional[str] = None
+    finding_type: str = "Analyst Confirmed Finding"
+    confidence: float = Field(0.95, ge=0.5, le=1.0)
+    recommendation: Optional[str] = None
+
+
 
 
 

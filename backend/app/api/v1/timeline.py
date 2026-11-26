@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_
 
 from backend.app.core.database import get_db
+from backend.app.core.dependencies import get_current_active_user, verify_case_access
+from backend.app.models.user import User
 from backend.app.models.case import Case
 from backend.app.models.evidence import Evidence
 from backend.app.models.event import TimelineEvent
@@ -36,7 +38,11 @@ def get_timeline(
     min_confidence: Optional[float] = Query(None, ge=0.0, le=1.0, description="Minimum confidence threshold"),
     order: str = Query("desc", pattern="^(asc|desc)$", description="Chronological ordering: 'asc' or 'desc'"),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
+    if case_id:
+        verify_case_access(case_id, db, current_user, "READ")
+
     query = db.query(TimelineEvent)
 
     if case_id:
@@ -106,8 +112,9 @@ def get_case_timeline(
     case_id: str,
     order: str = Query("asc", pattern="^(asc|desc)$"),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
 ):
-    return get_timeline(case_id=case_id, order=order, db=db)
+    return get_timeline(case_id=case_id, order=order, db=db, current_user=current_user)
 
 
 @router.post(
@@ -115,10 +122,12 @@ def get_case_timeline(
     status_code=status.HTTP_200_OK,
     summary="Re-sync and extract MACB timeline events for all case evidence",
 )
-def rebuild_case_timeline(case_id: str, db: Session = Depends(get_db)):
-    case = db.query(Case).filter(Case.id == case_id).first()
-    if not case:
-        raise HTTPException(status_code=404, detail="Case not found")
+def rebuild_case_timeline(
+    case_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    case = verify_case_access(case_id, db, current_user, "WRITE")
 
     created_count = sync_case_timeline_from_evidence(case_id, db)
     total_events = db.query(TimelineEvent).filter(TimelineEvent.case_id == case_id).count()
@@ -138,10 +147,12 @@ def rebuild_case_timeline(case_id: str, db: Session = Depends(get_db)):
     status_code=status.HTTP_201_CREATED,
     summary="Create a custom or investigator-correlated timeline event",
 )
-def create_timeline_event(event_in: TimelineEventCreate, db: Session = Depends(get_db)):
-    case = db.query(Case).filter(Case.id == event_in.case_id).first()
-    if not case:
-        raise HTTPException(status_code=404, detail="Target case not found")
+def create_timeline_event(
+    event_in: TimelineEventCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    case = verify_case_access(event_in.case_id, db, current_user, "WRITE")
 
     if event_in.classification not in VALID_CLASSIFICATIONS:
         event_in.classification = "CORRELATED"
@@ -194,10 +205,17 @@ def create_timeline_event(event_in: TimelineEventCreate, db: Session = Depends(g
     response_model=TimelineEventDetailResponse,
     summary="Get single timeline event with evidence drill-down",
 )
-def get_timeline_event(event_id: str, db: Session = Depends(get_db)):
+def get_timeline_event(
+    event_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     ev = db.query(TimelineEvent).filter(TimelineEvent.id == event_id).first()
     if not ev:
         raise HTTPException(status_code=404, detail="Timeline event not found")
+
+    if ev.case_id:
+        verify_case_access(ev.case_id, db, current_user, "READ")
 
     source_evi = ev.source_evidence
     return TimelineEventDetailResponse(
@@ -226,10 +244,17 @@ def get_timeline_event(event_id: str, db: Session = Depends(get_db)):
     status_code=status.HTTP_200_OK,
     summary="Delete a timeline event",
 )
-def delete_timeline_event(event_id: str, db: Session = Depends(get_db)):
+def delete_timeline_event(
+    event_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     ev = db.query(TimelineEvent).filter(TimelineEvent.id == event_id).first()
     if not ev:
         raise HTTPException(status_code=404, detail="Timeline event not found")
+
+    if ev.case_id:
+        verify_case_access(ev.case_id, db, current_user, "WRITE")
 
     db.delete(ev)
     db.commit()

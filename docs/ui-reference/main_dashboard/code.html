@@ -1,0 +1,493 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Main Dashboard — ForensiX AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-navy': '#1A1A1A',
+        'midnight-navy': '#252525',
+        'dark-slate': '#2E2E2E',
+        'slate-elevated': '#383838',
+        'forensic-white': '#F8FAFC',
+        'light-gray': '#CFCFCF',
+        'medium-gray': '#7D7D7D',
+        'muted-gray': '#9A9A9A',
+        'cyan-accent': '#CFCFCF',
+        'secondary-blue': '#545454',
+        'warning-amber': '#F59E0B',
+        'critical-red': '#EF4444',
+        'success-green': '#22C55E',
+        'primary': '#CFCFCF',
+        'on-primary': '#252525',
+        'primary-container': '#545454',
+        'on-primary-container': '#F8FAFC',
+        'secondary': '#CFCFCF',
+        'on-secondary': '#252525',
+        'secondary-container': '#383838',
+        'on-secondary-container': '#F8FAFC',
+        'surface': '#252525',
+        'on-surface': '#F8FAFC',
+        'surface-container': '#2E2E2E',
+        'on-surface-container': '#F8FAFC',
+        'surface-variant': '#383838',
+        'on-surface-variant': '#CFCFCF',
+        'outline': '#3D3D3D',
+        'outline-strong': '#545454',
+        'error': '#EF4444',
+        'on-error': '#1A1A1A',
+        'error-container': '#410004',
+        'on-error-container': '#FFB3AD',
+        'warning': '#F59E0B',
+        'on-warning': '#1A1A1A',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'success': '#22C55E',
+        'on-success': '#1A1A1A',
+        'success-container': '#003915',
+        'on-success-container': '#C5FFC9',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-deep-navy text-forensic-white font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Collapsible Left Sidebar -->
+    <aside id="app-sidebar" class="w-60 bg-midnight-navy border-r border-outline flex flex-col justify-between min-h-[1024px] shrink-0 transition-all duration-panel-toggle ease-panel-toggle" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-14 px-4 border-b border-outline flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div class="w-7 h-7 rounded-sm bg-primary-container border border-secondary-blue flex items-center justify-center text-cyan-accent shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">policy</span>
+            </div>
+            <span class="sidebar-label font-headline text-title-md text-forensic-white whitespace-nowrap" data-design-text-token="title-md">ForensiX AI</span>
+          </div>
+          <button type="button" aria-label="Toggle sidebar" title="Collapse sidebar" onclick="var s=document.getElementById(&#39;app-sidebar&#39;);s.classList.toggle(&#39;w-60&#39;);s.classList.toggle(&#39;w-16&#39;);s.querySelectorAll(&#39;.sidebar-label&#39;).forEach(function(el){el.classList.toggle(&#39;hidden&#39;);});" class="text-muted-gray hover:text-forensic-white p-1 rounded-sm hover:bg-dark-slate focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_open</span>
+          </button>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Primary" class="p-2 flex flex-col gap-0.5">
+          <a href="#dashboard" title="Dashboard" class="flex items-center gap-3 px-3 py-2 rounded-sm bg-dark-slate text-cyan-accent border border-outline">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label font-label text-label-md font-semibold" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="#cases" title="Cases" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">folder_shared</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Cases</span>
+          </a>
+          <a href="#evidence" title="Evidence" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">inventory_2</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Evidence</span>
+          </a>
+          <a href="#investigation" title="Investigation" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">policy</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Investigation</span>
+          </a>
+          <a href="#timeline" title="Timeline" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">timeline</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Timeline</span>
+          </a>
+          <a href="#review-queue" title="Suspicious / Review Queue" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-[18px] text-warning-amber shrink-0" aria-hidden="true">flag</span>
+              <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Review Queue</span>
+            </span>
+            <span class="sidebar-label inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-warning-amber text-on-warning font-label text-label-sm tabular-nums" data-design-text-token="label-sm">5</span>
+          </a>
+          <a href="#evidence-graph" title="Evidence Graph" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">hub</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Evidence Graph</span>
+          </a>
+          <a href="#findings" title="Findings" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">fact_check</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Findings</span>
+          </a>
+          <a href="#reports" title="Reports" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">description</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Reports</span>
+          </a>
+          <a href="#cloud-sources" title="Cloud Sources" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">cloud_sync</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Cloud Sources</span>
+          </a>
+          <a href="#audit-log" title="Activity / Audit Log" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">history</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Audit Log</span>
+          </a>
+          <a href="#settings" title="Settings" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label font-label text-label-md" data-design-text-token="label-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom Analyst & Org Block -->
+      <div class="border-t border-outline p-3 flex flex-col gap-2">
+        <div class="flex items-center gap-2.5 px-1">
+          <div class="w-8 h-8 rounded-sm bg-primary-container border border-secondary-blue flex items-center justify-center font-label text-label-md text-on-primary-container shrink-0">AA</div>
+          <div class="sidebar-label overflow-hidden">
+            <span class="font-title text-title-sm text-forensic-white block truncate" data-design-text-token="title-sm">Abhiram Allada</span>
+            <span class="font-label text-label-sm text-muted-gray block truncate" data-design-text-token="label-sm">Apex Cyber Forensics</span>
+          </div>
+        </div>
+        <div class="sidebar-label flex items-center justify-between px-1 pt-1 border-t border-outline">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-success-green" data-design-text-token="label-sm">
+            <span class="w-2 h-2 rounded-full bg-success-green"></span>
+            System OK
+          </span>
+          <div class="flex items-center gap-2">
+            <a href="#help" title="Help" class="text-muted-gray hover:text-forensic-white"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">help</span></a>
+            <a href="#logout" title="Logout" class="text-muted-gray hover:text-critical-red"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span></a>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Sticky Top Navigation -->
+      <header class="h-14 bg-midnight-navy border-b border-outline px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="font-label text-label-sm text-muted-gray uppercase shrink-0" data-design-text-token="label-sm">Current Case</span>
+          <a href="#case-workspace" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-sm bg-dark-slate border border-outline hover:border-cyan-accent min-w-0">
+            <span class="font-mono text-mono-sm text-cyan-accent shrink-0" data-design-text-token="mono-sm">CASE-2026-0012</span>
+            <span class="font-body text-body-sm text-forensic-white truncate" data-design-text-token="body-sm">Suspicious Cloud Account Activity</span>
+          </a>
+        </div>
+
+        <div class="flex-1 max-w-md hidden md:block">
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[18px] text-muted-gray absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search Evidence ID, Hash, IP, Case ID, Cloud resource..." class="w-full pl-9 pr-16 py-1.5 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white placeholder-muted-gray font-body text-body-sm focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none">
+            <kbd class="absolute right-2 px-1.5 py-0.5 rounded-sm bg-midnight-navy border border-outline text-muted-gray font-mono text-mono-sm">Ctrl+K</kbd>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container font-label text-label-md font-semibold transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-md">Quick Add</span>
+          </button>
+
+          <button type="button" aria-label="Notifications (3 unread)" class="relative p-1.5 rounded-sm bg-dark-slate border border-outline text-light-gray hover:text-forensic-white">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 inline-flex items-center justify-center w-4 h-4 rounded-full bg-warning-amber text-on-warning font-label text-label-sm tabular-nums">3</span>
+          </button>
+
+          <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-success-container text-on-success-container border border-success-green font-label text-label-sm uppercase" data-design-text-token="label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-success-green"></span>
+            ONLINE
+          </span>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="p-6 flex flex-col gap-6">
+        <!-- Page Title & Workflow Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="font-headline text-headline-lg text-forensic-white" data-design-text-token="headline-lg">Investigation Command Dashboard</h1>
+            <p class="font-body text-body-sm text-muted-gray mt-0.5" data-design-text-token="body-sm">
+              Analyze → Flag → Correlate → Reconstruct → Explain → Report
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-dark-slate text-forensic-white border border-outline-strong hover:bg-slate-elevated font-label text-label-md font-semibold">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="label-md">Add Evidence</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-sm bg-primary text-on-primary hover:bg-primary-container font-label text-label-md font-semibold">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-md">New Case</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Investigation Status Strip -->
+        <section aria-label="Investigation Status" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <article class="bg-midnight-navy border border-outline rounded p-4 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-muted-gray uppercase" data-design-text-token="label-sm">Collected</span>
+            <span class="font-display text-display-md text-forensic-white tabular-nums" data-design-text-token="display-md">48</span>
+            <span class="font-body text-label-md text-light-gray" data-design-text-token="label-md">12 disk · 36 cloud</span>
+          </article>
+          <article class="bg-midnight-navy border border-outline rounded p-4 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-muted-gray uppercase" data-design-text-token="label-sm">Analyzed</span>
+            <span class="font-display text-display-md text-cyan-accent tabular-nums" data-design-text-token="display-md">41</span>
+            <span class="font-body text-label-md text-light-gray" data-design-text-token="label-md">85.4% parsed</span>
+          </article>
+          <article class="bg-midnight-navy border border-outline rounded p-4 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-muted-gray uppercase" data-design-text-token="label-sm">Suspicious</span>
+            <span class="font-display text-display-md text-warning-amber tabular-nums" data-design-text-token="display-md">14</span>
+            <span class="font-body text-label-md text-light-gray" data-design-text-token="label-md">2 critical flags</span>
+          </article>
+          <article class="bg-midnight-navy border border-warning-amber rounded p-4 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-warning-amber uppercase" data-design-text-token="label-sm">Needs Review</span>
+            <span class="font-display text-display-md text-warning-amber tabular-nums" data-design-text-token="display-md">5</span>
+            <span class="font-body text-label-md text-light-gray" data-design-text-token="label-md">Analyst queue</span>
+          </article>
+          <article class="bg-midnight-navy border border-outline rounded p-4 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-muted-gray uppercase" data-design-text-token="label-sm">Findings</span>
+            <span class="font-display text-display-md text-forensic-white tabular-nums" data-design-text-token="display-md">6</span>
+            <span class="font-body text-label-md text-light-gray" data-design-text-token="label-md">4 correlated</span>
+          </article>
+          <article class="bg-midnight-navy border border-outline rounded p-4 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-muted-gray uppercase" data-design-text-token="label-sm">Reports</span>
+            <span class="font-display text-display-md text-success-green tabular-nums" data-design-text-token="display-md">3</span>
+            <span class="font-body text-label-md text-light-gray" data-design-text-token="label-md">Latest v1.2</span>
+          </article>
+        </section>
+
+        <!-- Primary 2-Column Investigation Grid -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <!-- Left 7 Cols: Active Cases + Review Queue -->
+          <div class="xl:col-span-7 flex flex-col gap-6">
+            <!-- Active Cases Table -->
+            <section class="bg-midnight-navy border border-outline rounded flex flex-col">
+              <header class="px-4 py-3 border-b border-outline flex items-center justify-between">
+                <h2 class="font-title text-title-md text-forensic-white" data-design-text-token="title-md">Active Cases</h2>
+                <a href="#cases" class="font-label text-label-md text-cyan-accent hover:underline" data-design-text-token="label-md">View All Cases</a>
+              </header>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-dark-slate border-b border-outline">
+                    <tr>
+                      <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Case ID</th>
+                      <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Case Name</th>
+                      <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Priority</th>
+                      <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Status</th>
+                      <th scope="col" class="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Analyst</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline">
+                    <tr class="hover:bg-slate-elevated">
+                      <td class="px-4 py-3 font-mono text-mono-sm text-cyan-accent whitespace-nowrap">CASE-2026-0012</td>
+                      <td class="px-4 py-3 font-body text-body-sm text-forensic-white">Suspicious Cloud Account Activity</td>
+                      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-sm bg-error-container text-on-error-container border border-critical-red font-label text-label-sm uppercase">CRITICAL</span></td>
+                      <td class="px-4 py-3 font-body text-body-sm text-light-gray">Under Investigation</td>
+                      <td class="px-4 py-3 font-body text-body-sm text-light-gray whitespace-nowrap">Abhiram Allada</td>
+                    </tr>
+                    <tr class="hover:bg-slate-elevated">
+                      <td class="px-4 py-3 font-mono text-mono-sm text-cyan-accent whitespace-nowrap">CASE-2026-0011</td>
+                      <td class="px-4 py-3 font-body text-body-sm text-forensic-white">Endpoint Ransomware Triage (WS-044)</td>
+                      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container border border-warning-amber font-label text-label-sm uppercase">HIGH</span></td>
+                      <td class="px-4 py-3 font-body text-body-sm text-light-gray">Evidence Correlation</td>
+                      <td class="px-4 py-3 font-body text-body-sm text-light-gray whitespace-nowrap">M. Vance</td>
+                    </tr>
+                    <tr class="hover:bg-slate-elevated">
+                      <td class="px-4 py-3 font-mono text-mono-sm text-cyan-accent whitespace-nowrap">CASE-2026-0009</td>
+                      <td class="px-4 py-3 font-body text-body-sm text-forensic-white">OAuth Token Exfiltration Review</td>
+                      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container border border-cyan-accent font-label text-label-sm uppercase">MEDIUM</span></td>
+                      <td class="px-4 py-3 font-body text-body-sm text-light-gray">Report Draft</td>
+                      <td class="px-4 py-3 font-body text-body-sm text-light-gray whitespace-nowrap">Abhiram Allada</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Review Queue: Items Requiring Analyst Attention -->
+            <section class="bg-midnight-navy border border-outline rounded flex flex-col">
+              <header class="px-4 py-3 border-b border-outline flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-[18px] text-warning-amber" aria-hidden="true">flag</span>
+                  <h2 class="font-title text-title-md text-forensic-white" data-design-text-token="title-md">Review Queue — Items Requiring Analyst Attention</h2>
+                </div>
+                <a href="#review-queue" class="font-label text-label-md text-cyan-accent hover:underline" data-design-text-token="label-md">Open Queue (5)</a>
+              </header>
+              <div class="divide-y divide-outline">
+                <div class="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-slate-elevated">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-mono-sm text-cyan-accent">SUS-0004</span>
+                      <span class="font-mono text-mono-sm text-muted-gray">EVD-0012</span>
+                      <span class="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container border border-warning-amber font-label text-label-sm uppercase">SUSPICIOUS TIMESTAMP</span>
+                    </div>
+                    <p class="font-body text-body-sm text-forensic-white">Possible timestamp manipulation indicator detected on IAM policy export.</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-md font-semibold">Review</button>
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-dark-slate text-light-gray border border-outline-strong font-label text-label-md">Investigate</button>
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-dark-slate text-muted-gray border border-outline font-label text-label-md">Mark Resolved</button>
+                  </div>
+                </div>
+
+                <div class="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-slate-elevated">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-mono-sm text-cyan-accent">SUS-0005</span>
+                      <span class="font-mono text-mono-sm text-muted-gray">EVD-0017</span>
+                      <span class="px-2 py-0.5 rounded-sm bg-error-container text-on-error-container border border-critical-red font-label text-label-sm uppercase">HASH MISMATCH</span>
+                    </div>
+                    <p class="font-body text-body-sm text-forensic-white">Working copy SHA-256 differs from intake manifest for S3 audit bundle.</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-md font-semibold">Review</button>
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-dark-slate text-light-gray border border-outline-strong font-label text-label-md">Investigate</button>
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-dark-slate text-muted-gray border border-outline font-label text-label-md">Mark Resolved</button>
+                  </div>
+                </div>
+
+                <div class="p-4 flex flex-wrap items-center justify-between gap-4 hover:bg-slate-elevated">
+                  <div class="flex flex-col gap-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-mono-sm text-cyan-accent">SUS-0006</span>
+                      <span class="font-mono text-mono-sm text-muted-gray">EVD-0021</span>
+                      <span class="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container border border-warning-amber font-label text-label-sm uppercase">MISSING EXPECTED LOG</span>
+                    </div>
+                    <p class="font-body text-body-sm text-forensic-white">42-minute gap in CloudTrail logging between 10:15 UTC and 10:57 UTC.</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-md font-semibold">Review</button>
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-dark-slate text-light-gray border border-outline-strong font-label text-label-md">Investigate</button>
+                    <button type="button" class="px-2.5 py-1 rounded-sm bg-dark-slate text-muted-gray border border-outline font-label text-label-md">Mark Resolved</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right 5 Cols: Recent Activity, High-Priority Findings & Cloud Status -->
+          <div class="xl:col-span-5 flex flex-col gap-6">
+            <!-- High-Priority Findings -->
+            <section class="bg-midnight-navy border border-outline rounded flex flex-col">
+              <header class="px-4 py-3 border-b border-outline flex items-center justify-between">
+                <h2 class="font-title text-title-md text-forensic-white" data-design-text-token="title-md">High-Priority Findings</h2>
+                <a href="#findings" class="font-label text-label-md text-cyan-accent hover:underline">All Findings</a>
+              </header>
+              <div class="p-4 flex flex-col gap-3">
+                <div class="bg-dark-slate border border-outline rounded-sm p-3 flex flex-col gap-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-mono-sm text-cyan-accent">FND-001 · CASE-2026-0012</span>
+                    <span class="px-2 py-0.5 rounded-sm bg-primary-container text-on-primary-container border border-secondary-blue font-label text-label-sm uppercase">CORRELATED</span>
+                  </div>
+                  <h3 class="font-title text-title-sm text-forensic-white">Suspicious Cloud Object Deletion</h3>
+                  <p class="font-body text-body-sm text-light-gray">Supporting: EVD-004, EVD-009 · Event: EVT-018. Original object content unavailable for recovery.</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- Recent Investigation Activity -->
+            <section class="bg-midnight-navy border border-outline rounded flex flex-col">
+              <header class="px-4 py-3 border-b border-outline flex items-center justify-between">
+                <h2 class="font-title text-title-md text-forensic-white" data-design-text-token="title-md">Recent Investigation Activity</h2>
+                <span class="font-mono text-mono-sm text-muted-gray">UTC</span>
+              </header>
+              <ul class="divide-y divide-outline">
+                <li class="px-4 py-3 flex items-start justify-between gap-3">
+                  <div>
+                    <span class="font-body text-body-sm text-forensic-white block">Suspicious item flagged (<span class="font-mono text-cyan-accent">SUS-0006</span>)</span>
+                    <span class="font-body text-label-md text-muted-gray">Abhiram Allada · CASE-2026-0012</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-muted-gray tabular-nums shrink-0">11:04</span>
+                </li>
+                <li class="px-4 py-3 flex items-start justify-between gap-3">
+                  <div>
+                    <span class="font-body text-body-sm text-forensic-white block">Timeline reconstructed (<span class="font-mono text-cyan-accent">EVT-018</span>)</span>
+                    <span class="font-body text-label-md text-muted-gray">Confidence: 82% · Supporting EVD-0012, EVD-0017</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-muted-gray tabular-nums shrink-0">10:48</span>
+                </li>
+                <li class="px-4 py-3 flex items-start justify-between gap-3">
+                  <div>
+                    <span class="font-body text-body-sm text-forensic-white block">Evidence analyzed (<span class="font-mono text-cyan-accent">EVD-0012</span>)</span>
+                    <span class="font-body text-label-md text-muted-gray">SHA-256 verified · Read-only snapshot</span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-muted-gray tabular-nums shrink-0">10:35</span>
+                </li>
+              </ul>
+            </section>
+
+            <!-- System & Cloud Connector Status -->
+            <section class="bg-midnight-navy border border-outline rounded flex flex-col">
+              <header class="px-4 py-3 border-b border-outline flex items-center justify-between">
+                <h2 class="font-title text-title-md text-forensic-white" data-design-text-token="title-md">System &amp; Cloud Sources</h2>
+                <a href="#cloud-sources" class="font-label text-label-md text-cyan-accent hover:underline">Manage</a>
+              </header>
+              <div class="p-4 grid grid-cols-1 gap-2.5">
+                <div class="flex items-center justify-between bg-dark-slate border border-outline rounded-sm px-3 py-2">
+                  <span class="font-body text-body-sm text-forensic-white">AWS CloudTrail (Read-Only)</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container border border-success-green font-label text-label-sm uppercase">CONNECTED</span>
+                </div>
+                <div class="flex items-center justify-between bg-dark-slate border border-outline rounded-sm px-3 py-2">
+                  <span class="font-body text-body-sm text-forensic-white">Microsoft Azure AD Audit</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container border border-success-green font-label text-label-sm uppercase">CONNECTED</span>
+                </div>
+                <div class="flex items-center justify-between bg-dark-slate border border-outline rounded-sm px-3 py-2">
+                  <span class="font-body text-body-sm text-forensic-white">Google Cloud Logging</span>
+                  <span class="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container border border-warning-amber font-label text-label-sm uppercase">PERMISSION REQUIRED</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

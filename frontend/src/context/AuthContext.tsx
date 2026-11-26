@@ -15,7 +15,10 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (credentials: UserLogin) => Promise<User>;
   signup: (payload: UserSignUp) => Promise<User>;
+  loginWithToken: (token: string, user: User) => void;
   logout: () => void;
+  refreshUser: () => Promise<User | null>;
+  setUser: React.Dispatch<React.SetStateAction<User | null>>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -81,6 +84,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const loginWithToken = (newToken: string, newUser: User) => {
+    setAuthToken(newToken);
+    setTokenState(newToken);
+    setUser(newUser);
+  };
+
+  const refreshUser = async (): Promise<User | null> => {
+    try {
+      const updated = await fetchCurrentUser();
+      setUser(updated);
+      return updated;
+    } catch (err) {
+      return null;
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -90,7 +109,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         login,
         signup,
+        loginWithToken,
         logout,
+        refreshUser,
+        setUser,
       }}
     >
       {children}

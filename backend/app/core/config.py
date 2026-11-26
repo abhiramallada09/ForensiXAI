@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
-from typing import List, Union
-from pydantic import AnyHttpUrl, field_validator
+from typing import List, Union, Optional
+from pydantic import AnyHttpUrl, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     
     # Database
     DATABASE_URL: str = "sqlite:///./database.db"
+    
+    # MongoDB Database (Credentials & Identity Management)
+    MONGODB_URL: str = "mongodb://localhost:27017"
+    MONGODB_URI: Optional[str] = None
+    MONGODB_DB_NAME: str = "forensix_ai"
+    MONGODB_ENABLED: bool = True
     
     # Storage Paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent.parent
@@ -46,6 +52,24 @@ class Settings(BaseSettings):
         case_sensitive=True,
         extra="ignore"
     )
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        """
+        Enforce that production deployment cannot silently run with
+        insecure development defaults or weak secret keys.
+        """
+        if self.MONGODB_URI and (self.MONGODB_URL == "mongodb://localhost:27017" or not self.MONGODB_URL):
+            self.MONGODB_URL = self.MONGODB_URI
+        if self.APP_ENV.lower() == "production":
+            default_key = "forensix_development_secret_key_change_in_production"
+            if self.SECRET_KEY == default_key or len(self.SECRET_KEY) < 32:
+                raise ValueError(
+                    "CRITICAL SECURITY CONFIGURATION ERROR: APP_ENV is set to 'production', "
+                    "but SECRET_KEY is set to the default development secret or is under 32 characters. "
+                    "Production deployments MUST configure a unique, cryptographically random SECRET_KEY >= 32 chars."
+                )
+        return self
 
     def resolved_upload_dir(self) -> Path:
         p = Path(self.UPLOAD_DIR)

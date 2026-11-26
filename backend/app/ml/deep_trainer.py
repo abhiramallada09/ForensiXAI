@@ -1,8 +1,14 @@
 import os
 import json
 import numpy as np
-import torch
-import torch.nn as nn
+try:
+    import torch
+    import torch.nn as nn
+    TORCH_AVAILABLE = True
+except (ImportError, OSError):
+    torch = None
+    nn = None
+    TORCH_AVAILABLE = False
 from datetime import datetime, timezone
 from typing import Dict, Any, Tuple, List
 from sqlalchemy.orm import Session
@@ -109,6 +115,14 @@ def train_and_register_deep_model(db: Session, epochs: int = 30) -> Dict[str, An
     saves the checkpoint to models/forensix_dl_v1.pt, and registers
     the model in SQLite.
     """
+    if not TORCH_AVAILABLE:
+        return {
+            "status": "unavailable",
+            "message": "PyTorch native runtime not available in this host environment",
+            "epochs": 0,
+            "metrics": {},
+        }
+
     torch.manual_seed(42)
     np.random.seed(42)
 

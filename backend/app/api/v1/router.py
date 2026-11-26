@@ -14,6 +14,7 @@ from backend.app.api.v1 import (
     cloud,
     reports,
     evaluation,
+    suspicion,
 )
 
 api_router = APIRouter()
@@ -31,6 +32,7 @@ api_router.include_router(anti_forensics.router)
 api_router.include_router(cloud.router)
 api_router.include_router(reports.router)
 api_router.include_router(evaluation.router)
+api_router.include_router(suspicion.router)
 
 
 

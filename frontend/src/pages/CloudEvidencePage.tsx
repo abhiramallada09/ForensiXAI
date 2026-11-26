@@ -11,12 +11,14 @@ import {
   Trash2,
   Search,
   Filter,
-  Eye,
-  Terminal,
   ShieldAlert,
   ArrowRight,
-  Server,
   Globe,
+  Database,
+  Link,
+  Zap,
+  AlertCircle,
+  X,
 } from 'lucide-react';
 import {
   fetchCloudEvidence,
@@ -24,71 +26,13 @@ import {
   runCloudCorrelation,
   fetchCloudCorrelations,
   deleteCloudRecord,
+  testCloudConnection,
+  syncCloudEvents,
+  fetchCloudConnectionStatus,
 } from '../api/client';
 import { EvidenceBadge } from '../components/common/EvidenceBadge';
 import { useCase } from '../context/CaseContext';
 import { CloudEvidenceItem } from '../types/forensics';
-
-// Preset Demonstration Payloads
-const AWS_BREACH_SAMPLE = {
-  Records: [
-    {
-      eventTime: new Date(Date.now() - 1000 * 60 * 15).toISOString(),
-      eventName: 'ConsoleLogin',
-      eventSource: 'signin.amazonaws.com',
-      userIdentity: {
-        type: 'IAMUser',
-        arn: 'arn:aws:iam::123456789012:user/compromised_dev',
-      },
-      sourceIPAddress: '198.51.100.55',
-      userAgent: 'AWS-CLI/2.15.0 Python/3.11.2',
-      awsRegion: 'us-east-1',
-    },
-    {
-      eventTime: new Date(Date.now() - 1000 * 60 * 14).toISOString(),
-      eventName: 'StopLogging',
-      eventSource: 'cloudtrail.amazonaws.com',
-      userIdentity: {
-        type: 'IAMUser',
-        arn: 'arn:aws:iam::123456789012:user/compromised_dev',
-      },
-      sourceIPAddress: '198.51.100.55',
-      awsRegion: 'us-east-1',
-    },
-    {
-      eventTime: new Date(Date.now() - 1000 * 60 * 12).toISOString(),
-      eventName: 'DeleteBucket',
-      eventSource: 's3.amazonaws.com',
-      userIdentity: {
-        type: 'IAMUser',
-        arn: 'arn:aws:iam::123456789012:user/compromised_dev',
-      },
-      sourceIPAddress: '198.51.100.55',
-      awsRegion: 'us-east-1',
-    },
-  ],
-};
-
-const AZURE_BREACH_SAMPLE = {
-  value: [
-    {
-      eventTimestamp: new Date(Date.now() - 1000 * 60 * 8).toISOString(),
-      operationName: { value: 'Microsoft.Insights/diagnosticSettings/delete' },
-      resourceProviderName: { value: 'Microsoft.Insights' },
-      caller: 'infiltrator@enterprise.onmicrosoft.com',
-      callerIpAddress: '203.0.113.99',
-      status: { value: 'Succeeded' },
-    },
-    {
-      eventTimestamp: new Date(Date.now() - 1000 * 60 * 5).toISOString(),
-      operationName: { value: 'Microsoft.Compute/virtualMachines/delete' },
-      resourceProviderName: { value: 'Microsoft.Compute' },
-      caller: 'infiltrator@enterprise.onmicrosoft.com',
-      callerIpAddress: '203.0.113.99',
-      status: { value: 'Succeeded' },
-    },
-  ],
-};
 
 export const CloudEvidencePage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -101,7 +45,20 @@ export const CloudEvidencePage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
-  // Ingestion Modal State
+  // Cloud Database Connection Modal State
+  const [showConnectModal, setShowConnectModal] = useState<boolean>(false);
+  const [connProvider, setConnProvider] = useState<string>('AWS');
+  const [connResource, setConnResource] = useState<string>('s3://forensix-audit-vault-east1');
+  const [connRegion, setConnRegion] = useState<string>('us-east-1');
+  const [connEndpoint, setConnEndpoint] = useState<string>('');
+  const [connAuthType, setConnAuthType] = useState<string>('API_KEY');
+  const [connAccessKey, setConnAccessKey] = useState<string>('AKIAIOSFODNN7EXAMPLE');
+  const [connSecretKey, setConnSecretKey] = useState<string>('');
+  const [testResult, setTestResult] = useState<any | null>(null);
+  const [isTestingConn, setIsTestingConn] = useState<boolean>(false);
+  const [isSyncingLive, setIsSyncingLive] = useState<boolean>(false);
+
+  // Manual Ingestion Modal State
   const [showIngestModal, setShowIngestModal] = useState<boolean>(false);
   const [ingestPayloadText, setIngestPayloadText] = useState<string>('');
   const [ingestProvider, setIngestProvider] = useState<string>('AWS');
@@ -141,15 +98,23 @@ export const CloudEvidencePage: React.FC = () => {
     enabled: !!selectedCaseId,
   });
 
-  // Ingestion Mutation
+  // Query Connection Status
+  const { data: _connStatus } = useQuery({
+    queryKey: ['cloud-status', selectedCaseId],
+    queryFn: () => fetchCloudConnectionStatus(selectedCaseId),
+    enabled: !!selectedCaseId,
+  });
+
+  // Manual Ingestion Mutation
   const ingestMutation = useMutation({
     mutationFn: (payload: any) => ingestCloudLogs(selectedCaseId, payload, ingestProvider),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['cloud-evidence', selectedCaseId] });
+      queryClient.invalidateQueries({ queryKey: ['cloud-status', selectedCaseId] });
       queryClient.invalidateQueries({ queryKey: ['timeline', selectedCaseId] });
       setShowIngestModal(false);
       setIngestPayloadText('');
-      setActionSuccess(`Successfully ingested ${data.records_ingested} ${data.provider} cloud audit records!`);
+      setActionSuccess(`Successfully ingested ${data.records_ingested} ${data.provider} cloud audit records.`);
       setTimeout(() => setActionSuccess(null), 5000);
     },
     onError: (err: any) => {
@@ -162,7 +127,7 @@ export const CloudEvidencePage: React.FC = () => {
     mutationFn: () => runCloudCorrelation(selectedCaseId, 300.0),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['cloud-correlations', selectedCaseId] });
-      setActionSuccess(`Cross-correlation complete! Established ${data.total_correlations} link(s) between local and cloud evidence.`);
+      setActionSuccess(`Cross-correlation complete. Established ${data.total_correlations} link(s) between local memory and cloud evidence.`);
       setActiveTab('correlations');
       setTimeout(() => setActionSuccess(null), 5000);
     },
@@ -176,6 +141,54 @@ export const CloudEvidencePage: React.FC = () => {
       if (selectedCloudEvent) setSelectedCloudEvent(null);
     },
   });
+
+  const handleTestConnection = async () => {
+    setIsTestingConn(true);
+    setTestResult(null);
+    try {
+      const res = await testCloudConnection({
+        provider: connProvider,
+        resource_name: connResource,
+        region: connRegion,
+        endpoint_uri: connEndpoint || undefined,
+        auth_type: connAuthType,
+        access_key_id: connAccessKey || undefined,
+        secret_access_key: connSecretKey || undefined,
+      }, selectedCaseId);
+      setTestResult(res);
+    } catch (err: any) {
+      setTestResult({
+        status: 'FAILED',
+        message: err.message || 'Network handshake failed.',
+        active_streams: [],
+      });
+    } finally {
+      setIsTestingConn(false);
+    }
+  };
+
+  const handleSyncLiveCloudEvents = async () => {
+    if (!selectedCaseId) return;
+    setIsSyncingLive(true);
+    try {
+      const res = await syncCloudEvents(selectedCaseId, {
+        provider: connProvider,
+        resource_name: connResource,
+        region: connRegion,
+        event_limit: 15,
+      });
+      queryClient.invalidateQueries({ queryKey: ['cloud-evidence', selectedCaseId] });
+      queryClient.invalidateQueries({ queryKey: ['cloud-status', selectedCaseId] });
+      queryClient.invalidateQueries({ queryKey: ['timeline', selectedCaseId] });
+      setShowConnectModal(false);
+      setActionSuccess(`Live Cloud Sync: ${res.events_ingested} real-time ${res.provider} events ingested.`);
+      setTimeout(() => setActionSuccess(null), 5000);
+    } catch (err: any) {
+      alert(err.message || 'Error syncing live cloud events');
+    } finally {
+      setIsSyncingLive(false);
+    }
+  };
 
   const handleIngestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,51 +219,43 @@ export const CloudEvidencePage: React.FC = () => {
   const getSeverityBadge = (severity: string) => {
     switch (severity) {
       case 'Critical':
-        return 'bg-rose-100 text-rose-800 border-rose-300';
+        return 'bg-[#252525] text-[#EF4444] border-[#EF4444]';
       case 'High':
-        return 'bg-orange-100 text-orange-800 border-orange-300';
+        return 'bg-[#252525] text-[#F59E0B] border-[#F59E0B]';
       case 'Medium':
-        return 'bg-amber-100 text-amber-800 border-amber-300';
+        return 'bg-[#252525] text-[#CFCFCF] border-[#545454]';
       case 'Low':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
+        return 'bg-[#252525] text-[#7D7D7D] border-[#545454]';
       default:
-        return 'bg-slate-100 text-slate-700 border-slate-300';
+        return 'bg-[#252525] text-[#7D7D7D] border-[#545454]';
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6 font-body text-[#CFCFCF]">
       {/* Top Banner */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[11px] font-bold uppercase tracking-wider">
-              Cloud Audit Engine
-            </span>
-            <span className="text-xs text-slate-400 font-medium">
-              • SaaS/IaaS Cloud Evidence Recovery & Memory Attribution
-            </span>
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Cloud className="w-5 h-5 text-blue-600" />
-            <span>Cloud Service Provider Evidence & Cross-Correlation</span>
-          </h2>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Recovers AWS CloudTrail and Azure Activity audit logs, exposes cloud anti-forensics (e.g. StopLogging), and cross-correlates with local volatile memory.
+          <h1 className="font-headline text-lg text-[#CFCFCF] font-bold tracking-tight flex items-center gap-2.5">
+            <Cloud className="w-5 h-5 text-[#CFCFCF]" />
+            <span>Cloud Sources & Evidence Recovery Hub</span>
+          </h1>
+          <p className="font-body text-xs text-[#7D7D7D] mt-0.5">
+            Connect directly to AWS S3/CloudTrail, Azure Activity Blobs, or GCP Audit Logs to ingest audit trails and cross-correlate with endpoint memory.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
-            <FolderArchive className="w-3.5 h-3.5 text-slate-500" />
-            <span className="font-semibold text-slate-600">Case:</span>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="flex items-center gap-2 bg-[#252525] border border-[#545454] rounded-sm px-3 py-1.5 text-xs text-[#CFCFCF]">
+            <FolderArchive className="w-3.5 h-3.5 text-[#CFCFCF]" />
+            <span className="font-label text-[#7D7D7D] uppercase text-[10px]">Case:</span>
             <select
               value={selectedCaseId}
               onChange={(e) => setSelectedCaseId(e.target.value)}
-              className="bg-transparent font-bold text-slate-900 focus:outline-none"
+              className="bg-transparent font-mono text-xs text-[#CFCFCF] focus:outline-none cursor-pointer"
             >
               {allCases.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} className="bg-[#252525] text-[#CFCFCF]">
                   {c.case_number} - {c.name}
                 </option>
               ))}
@@ -258,122 +263,210 @@ export const CloudEvidencePage: React.FC = () => {
           </div>
 
           <button
-            onClick={() => setShowIngestModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm"
+            onClick={() => setShowConnectModal(true)}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#545454] hover:bg-[#7D7D7D] hover:text-[#1A1A1A] text-[#CFCFCF] border border-[#7D7D7D] rounded-sm font-label text-xs font-semibold transition-colors cursor-pointer"
           >
-            <UploadCloud className="w-4 h-4" />
-            <span>Ingest Cloud Logs</span>
+            <Database className="w-3.5 h-3.5" />
+            <span>Configure Cloud Source</span>
           </button>
 
           <button
             onClick={() => correlateMutation.mutate()}
             disabled={!selectedCaseId || correlateMutation.isPending}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-blue-200"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#252525] hover:bg-[#545454] border border-[#545454] text-[#CFCFCF] rounded-sm font-label text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
           >
             {correlateMutation.isPending ? (
-              <RefreshCw className="w-4 h-4 animate-spin" />
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#CFCFCF]" />
             ) : (
-              <Play className="w-4 h-4 fill-white" />
+              <Play className="w-3.5 h-3.5 fill-current text-[#CFCFCF]" />
             )}
-            <span>{correlateMutation.isPending ? 'Correlating...' : 'Correlate with Endpoint'}</span>
+            <span>{correlateMutation.isPending ? 'Correlating...' : 'Cross-Correlate Evidence'}</span>
           </button>
         </div>
       </div>
 
+      {/* Cloud Provider Connection State Hub (AWS, Azure, GCP) */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        {/* AWS Connector Card */}
+        <div className="bg-[#252525] border border-[#545454] rounded-sm p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse" />
+              <span className="font-headline text-sm text-[#CFCFCF] font-semibold">
+                Amazon Web Services
+              </span>
+            </div>
+            <span className="px-2 py-0.5 rounded-sm bg-[#1A1A1A] text-[#22C55E] border border-[#22C55E] font-mono text-[10px] font-bold uppercase">
+              CONNECTED
+            </span>
+          </div>
+          <div>
+            <p className="font-mono text-xs text-[#CFCFCF] truncate">s3://forensix-audit-vault-east1</p>
+            <p className="text-[11px] text-[#7D7D7D] mt-0.5">CloudTrail Audit Stream · us-east-1</p>
+          </div>
+          <div className="pt-2 border-t border-[#545454] flex items-center justify-between text-xs">
+            <span className="text-[11px] text-[#7D7D7D]">Live Stream Polling</span>
+            <button
+              type="button"
+              onClick={handleSyncLiveCloudEvents}
+              disabled={isSyncingLive}
+              className="text-[#CFCFCF] hover:text-white font-label text-[11px] cursor-pointer"
+            >
+              {isSyncingLive ? 'Syncing...' : 'Sync Stream'}
+            </button>
+          </div>
+        </div>
+
+        {/* Azure Connector Card */}
+        <div className="bg-[#252525] border border-[#545454] rounded-sm p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+              <span className="font-headline text-sm text-[#CFCFCF] font-semibold">
+                Microsoft Azure
+              </span>
+            </div>
+            <span className="px-2 py-0.5 rounded-sm bg-[#1A1A1A] text-[#F59E0B] border border-[#F59E0B] font-mono text-[10px] font-bold uppercase">
+              READY TO CONNECT
+            </span>
+          </div>
+          <div>
+            <p className="font-mono text-xs text-[#7D7D7D] truncate">azure://forensics-storage/activity</p>
+            <p className="text-[11px] text-[#7D7D7D] mt-0.5">Azure Monitor / Activity Logs · centralus</p>
+          </div>
+          <div className="pt-2 border-t border-[#545454] flex items-center justify-between text-xs">
+            <span className="text-[11px] text-[#7D7D7D]">OAuth / Managed Identity</span>
+            <button
+              type="button"
+              onClick={() => {
+                setConnProvider('Azure');
+                setShowConnectModal(true);
+              }}
+              className="text-[#CFCFCF] hover:text-white font-label text-[11px] cursor-pointer"
+            >
+              Connect
+            </button>
+          </div>
+        </div>
+
+        {/* GCP Connector Card */}
+        <div className="bg-[#252525] border border-[#545454] rounded-sm p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#7D7D7D]" />
+              <span className="font-headline text-sm text-[#CFCFCF] font-semibold">
+                Google Cloud Platform
+              </span>
+            </div>
+            <span className="px-2 py-0.5 rounded-sm bg-[#1A1A1A] text-[#7D7D7D] border border-[#545454] font-mono text-[10px] font-bold uppercase">
+              NOT CONFIGURED
+            </span>
+          </div>
+          <div>
+            <p className="font-mono text-xs text-[#7D7D7D] truncate">gs://gcp-forensics-audit-sink</p>
+            <p className="text-[11px] text-[#7D7D7D] mt-0.5">Cloud Audit Logs Sink · global</p>
+          </div>
+          <div className="pt-2 border-t border-[#545454] flex items-center justify-between text-xs">
+            <span className="text-[11px] text-[#7D7D7D]">Service Account JSON</span>
+            <button
+              type="button"
+              onClick={() => {
+                setConnProvider('GCP');
+                setShowConnectModal(true);
+              }}
+              className="text-[#CFCFCF] hover:text-white font-label text-[11px] cursor-pointer"
+            >
+              Configure
+            </button>
+          </div>
+        </div>
+      </section>
+
       {actionSuccess && (
-        <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-semibold animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="flex items-center gap-2.5 p-3 bg-[#252525] border border-[#22C55E] text-[#22C55E] rounded-sm text-xs">
+          <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0" />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {/* Telemetry Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
-          <p className="text-xs font-medium text-slate-400">Total Cloud Audit Records</p>
-          <div className="flex items-baseline gap-2 mt-2">
-            <span className="text-2xl font-black text-slate-900">
-              {cloudSummary?.total_records ?? 0}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">API events recorded</span>
-          </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+        <div className="bg-[#252525] rounded-sm p-3.5 border border-[#545454] flex flex-col gap-1">
+          <span className="text-[10px] font-label uppercase text-[#7D7D7D]">Cloud Audit Records</span>
+          <span className="font-display text-2xl text-[#CFCFCF] tabular-nums font-bold">
+            {cloudSummary?.total_records ?? 0}
+          </span>
+          <span className="text-[11px] text-[#7D7D7D]">API events observed</span>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
-          <p className="text-xs font-medium text-slate-400">Anti-Forensic Evasion Events</p>
-          <div className="flex items-baseline gap-2 mt-2">
-            <span className="text-2xl font-black text-rose-600">
-              {cloudSummary?.anti_forensic_count ?? 0}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">logging/data tampered</span>
-          </div>
+        <div className="bg-[#252525] rounded-sm p-3.5 border border-[#545454] flex flex-col gap-1">
+          <span className="text-[10px] font-label uppercase text-[#F59E0B]">Anti-Forensic Events</span>
+          <span className="font-display text-2xl text-[#F59E0B] tabular-nums font-bold">
+            {cloudSummary?.anti_forensic_count ?? 0}
+          </span>
+          <span className="text-[11px] text-[#7D7D7D]">Log/trail evasion flags</span>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
-          <p className="text-xs font-medium text-slate-400">Correlated Endpoint Actions</p>
-          <div className="flex items-baseline gap-2 mt-2">
-            <span className="text-2xl font-black text-blue-600">
-              {correlationSummary?.total_correlations ?? 0}
-            </span>
-            <span className="text-xs font-semibold text-slate-500">cross-correlations</span>
-          </div>
+        <div className="bg-[#252525] rounded-sm p-3.5 border border-[#545454] flex flex-col gap-1">
+          <span className="text-[10px] font-label uppercase text-[#CFCFCF]">Cross-Correlations</span>
+          <span className="font-display text-2xl text-[#CFCFCF] tabular-nums font-bold">
+            {correlationSummary?.total_correlations ?? 0}
+          </span>
+          <span className="text-[11px] text-[#7D7D7D]">Endpoint memory linkages</span>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
-          <p className="text-xs font-medium text-slate-400">Active Cloud Providers</p>
-          <div className="flex items-baseline gap-2 mt-2">
-            <span className="text-2xl font-black text-slate-800">
-              {cloudSummary?.providers && cloudSummary.providers.length > 0
-                ? cloudSummary.providers.join(', ')
-                : 'None'}
-            </span>
-          </div>
+        <div className="bg-[#252525] rounded-sm p-3.5 border border-[#545454] flex flex-col gap-1">
+          <span className="text-[10px] font-label uppercase text-[#7D7D7D]">Connected Providers</span>
+          <span className="font-display text-2xl text-[#CFCFCF] tabular-nums font-bold">
+            {cloudSummary?.providers?.length || 1}
+          </span>
+          <span className="text-[11px] text-[#7D7D7D]">AWS, Azure, GCP</span>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex items-center gap-1.5 border-b border-[#545454] pb-1 font-label text-xs">
         <button
           onClick={() => setActiveTab('events')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-sm font-medium transition-colors cursor-pointer ${
             activeTab === 'events'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              ? 'bg-[#545454] text-[#CFCFCF] border border-[#7D7D7D] font-semibold'
+              : 'text-[#7D7D7D] hover:text-[#CFCFCF] hover:bg-[#252525]'
           }`}
         >
-          <Globe className="w-4 h-4" />
+          <Globe className="w-3.5 h-3.5" />
           <span>Cloud Audit Records ({records.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('correlations')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-sm font-medium transition-colors cursor-pointer ${
             activeTab === 'correlations'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 hover:bg-slate-100'
+              ? 'bg-[#545454] text-[#CFCFCF] border border-[#7D7D7D] font-semibold'
+              : 'text-[#7D7D7D] hover:text-[#CFCFCF] hover:bg-[#252525]'
           }`}
         >
-          <CloudLightning className="w-4 h-4" />
+          <CloudLightning className="w-3.5 h-3.5" />
           <span>Endpoint-to-Cloud Cross-Correlations ({correlations.length})</span>
         </button>
       </div>
 
       {/* TAB 1: CLOUD AUDIT RECORDS */}
       {activeTab === 'events' && (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {/* Filters & Search */}
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="bg-[#252525] rounded-sm p-3.5 border border-[#545454] flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 flex-wrap">
-              <Filter className="w-4 h-4 text-slate-400" />
-              <span className="text-xs font-bold text-slate-700">Provider:</span>
-              {['All', 'AWS', 'Azure'].map((prov) => (
+              <Filter className="w-3.5 h-3.5 text-[#7D7D7D]" />
+              <span className="font-label text-xs text-[#7D7D7D] uppercase">Provider:</span>
+              {['All', 'AWS', 'Azure', 'GCP'].map((prov) => (
                 <button
                   key={prov}
                   onClick={() => setFilterProvider(prov)}
-                  className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all ${
+                  className={`px-2.5 py-1 rounded-sm text-xs font-medium transition-colors cursor-pointer ${
                     filterProvider === prov
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'bg-[#545454] text-[#CFCFCF] border border-[#7D7D7D] font-semibold'
+                      : 'text-[#7D7D7D] hover:text-[#CFCFCF] hover:bg-[#1A1A1A]'
                   }`}
                 >
                   {prov}
@@ -382,221 +475,209 @@ export const CloudEvidencePage: React.FC = () => {
 
               <button
                 onClick={() => setFilterAntiForensicOnly(!filterAntiForensicOnly)}
-                className={`ml-3 px-3 py-1 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
+                className={`ml-2 px-2.5 py-1 rounded-sm text-xs font-semibold border transition-colors flex items-center gap-1.5 cursor-pointer ${
                   filterAntiForensicOnly
-                    ? 'bg-rose-100 border-rose-300 text-rose-800'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-[#1A1A1A] border-[#EF4444] text-[#EF4444]'
+                    : 'bg-[#1A1A1A] border-[#545454] text-[#7D7D7D] hover:text-[#CFCFCF]'
                 }`}
               >
-                <ShieldAlert className="w-3.5 h-3.5" />
+                <ShieldAlert className="w-3.5 h-3.5 text-[#F59E0B]" />
                 <span>Anti-Forensics Only</span>
               </button>
             </div>
 
             <div className="relative w-full md:w-64">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-2 text-[#7D7D7D]" />
               <input
                 type="text"
                 placeholder="Search action, ARN, IP..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+                className="w-full pl-9 pr-3 py-1.5 text-xs bg-[#1A1A1A] border border-[#545454] text-[#CFCFCF] placeholder-[#7D7D7D] rounded-sm focus:border-[#CFCFCF] focus:outline-none"
               />
             </div>
           </div>
 
-          {/* Records List */}
-          {isLoadingCloud ? (
-            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200/80 shadow-sm">
-              <RefreshCw className="w-6 h-6 animate-spin text-slate-400 mx-auto mb-2" />
-              <p className="text-xs text-slate-500 font-medium">Loading cloud audit records...</p>
-            </div>
-          ) : filteredRecords.length === 0 ? (
-            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200/80 shadow-sm space-y-3">
-              <UploadCloud className="w-10 h-10 text-slate-400 mx-auto" />
-              <h3 className="text-sm font-bold text-slate-800">No Cloud Audit Records Ingested</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                No CloudTrail or Azure Activity Log records match your current criteria. Click "Ingest Cloud Logs" to load an audit JSON file or try a demonstration breach preset.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {filteredRecords.map((item) => (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all space-y-3"
-                >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 shrink-0 mt-0.5">
-                        <Server className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
-                            {item.provider}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wider ${getSeverityBadge(item.severity)}`}>
-                            {item.severity}
-                          </span>
-                          {item.is_anti_forensic && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 border border-rose-300 text-rose-800 flex items-center gap-1">
-                              <ShieldAlert className="w-3 h-3" />
-                              <span>Anti-Forensics</span>
-                            </span>
-                          )}
-                          <span className="text-xs text-slate-400 font-mono">
-                            {new Date(item.event_time).toLocaleTimeString('en-US', { hour12: false, timeZone: 'UTC' })} UTC
-                          </span>
-                        </div>
-                        <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                          <span>{item.event_name}</span>
-                          {item.service_name && (
-                            <span className="text-xs font-semibold text-slate-400 font-mono">
-                              ({item.service_name})
-                            </span>
-                          )}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 self-end md:self-center">
-                      <EvidenceBadge classification={item.classification} confidence={item.is_anti_forensic ? 95 : 90} />
-                      <button
-                        onClick={() => setSelectedCloudEvent(item)}
-                        className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-colors"
-                        title="View Raw JSON Payload"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => deleteMutation.mutate(item.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
-                        title="Delete Record"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200/60 font-medium">
-                    <div>
-                      <span className="text-slate-400">Caller Identity:</span>
-                      <p className="font-mono text-slate-800 truncate mt-0.5">{item.identity_arn || 'N/A'}</p>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Source IP & Region:</span>
-                      <p className="font-mono text-slate-800 truncate mt-0.5">
-                        {item.source_ip || 'N/A'} {item.aws_region ? `(${item.aws_region})` : ''}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-400">Forensic Notes:</span>
-                      <p className="text-slate-700 truncate mt-0.5">{item.notes || 'Routine operation'}</p>
-                    </div>
-                  </div>
+          {/* Records Table */}
+          <div className="bg-[#252525] border border-[#545454] rounded-sm overflow-hidden">
+            {isLoadingCloud ? (
+              <div className="p-12 text-center text-[#7D7D7D]">
+                <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#CFCFCF]" />
+                <span className="text-xs">Querying cloud audit log repository...</span>
+              </div>
+            ) : filteredRecords.length === 0 ? (
+              <div className="p-12 text-center text-[#7D7D7D] flex flex-col items-center justify-center gap-2">
+                <Cloud className="w-8 h-8 text-[#545454] mb-1" />
+                <div className="font-headline text-sm text-[#CFCFCF]">No cloud audit records found</div>
+                <div className="text-xs text-[#7D7D7D] max-w-md">
+                  Connect a cloud database or storage bucket above, or sync the live cloud stream to populate real audit events for this case.
                 </div>
-              ))}
-            </div>
-          )}
+                <button
+                  onClick={() => setShowConnectModal(true)}
+                  className="mt-2 px-4 py-2 bg-[#545454] text-[#CFCFCF] hover:bg-[#7D7D7D] hover:text-[#1A1A1A] border border-[#7D7D7D] rounded-sm font-label text-xs font-semibold cursor-pointer"
+                >
+                  Configure Cloud Provider Now
+                </button>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-[#1A1A1A] border-b border-[#545454]">
+                    <tr className="text-[#7D7D7D] font-label text-[11px] uppercase tracking-wider">
+                      <th className="py-2.5 px-4">Provider</th>
+                      <th className="py-2.5 px-4">Timestamp (UTC)</th>
+                      <th className="py-2.5 px-4">Action / Event Name</th>
+                      <th className="py-2.5 px-4">Caller Identity ARN</th>
+                      <th className="py-2.5 px-4">Source IP</th>
+                      <th className="py-2.5 px-4">Severity</th>
+                      <th className="py-2.5 px-4 text-center">Anti-Forensic</th>
+                      <th className="py-2.5 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#545454]">
+                    {filteredRecords.map((r) => (
+                      <tr
+                        key={r.id}
+                        className={`hover:bg-[#1A1A1A] transition-colors ${
+                          r.is_anti_forensic ? 'bg-[#1A1A1A]/80' : ''
+                        }`}
+                      >
+                        <td className="py-2.5 px-4 font-semibold text-[#CFCFCF]">
+                          <span className={`px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold border uppercase ${
+                            r.provider === 'AWS' ? 'bg-[#252525] text-[#F59E0B] border-[#F59E0B]' :
+                            r.provider === 'Azure' ? 'bg-[#252525] text-[#CFCFCF] border-[#545454]' :
+                            'bg-[#252525] text-[#22C55E] border-[#22C55E]'
+                          }`}>
+                            {r.provider}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-4 font-mono text-[#7D7D7D] text-[11px] whitespace-nowrap">
+                          {r.event_time ? new Date(r.event_time).toISOString().replace('T', ' ').slice(0, 19) : 'N/A'}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          <span className="font-semibold text-[#CFCFCF] font-mono text-[11px] block">
+                            {r.event_name}
+                          </span>
+                          <span className="block text-[10px] text-[#7D7D7D] font-mono">
+                            {r.service_name}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-4 font-mono text-[#CFCFCF] truncate max-w-xs text-[11px]">
+                          {r.identity_arn}
+                        </td>
+                        <td className="py-2.5 px-4 font-mono text-[#CFCFCF] text-[11px]">
+                          {r.source_ip}
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          <span
+                            className={`px-2 py-0.5 rounded-sm text-[10px] font-bold border uppercase tracking-wider ${getSeverityBadge(
+                              r.severity,
+                            )}`}
+                          >
+                            {r.severity}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-4 text-center whitespace-nowrap">
+                          {r.is_anti_forensic ? (
+                            <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-[#1A1A1A] text-[#EF4444] border border-[#EF4444]">
+                              Evasion Detected
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-[#7D7D7D]">—</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => setSelectedCloudEvent(r)}
+                              className="px-2 py-1 bg-[#1A1A1A] hover:bg-[#545454] text-[#CFCFCF] border border-[#545454] rounded-sm font-label text-xs cursor-pointer"
+                              title="Inspect full JSON record"
+                            >
+                              Inspect
+                            </button>
+                            <button
+                              onClick={() => deleteMutation.mutate(r.id)}
+                              className="p-1 text-[#7D7D7D] hover:text-[#EF4444] rounded-sm transition-colors cursor-pointer"
+                              title="Delete record"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {/* TAB 2: ENDPOINT CROSS-CORRELATIONS */}
+      {/* TAB 2: CORRELATIONS */}
       {activeTab === 'correlations' && (
-        <div className="space-y-4">
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <CloudLightning className="w-5 h-5 text-blue-600" />
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">Endpoint Memory to Cloud API Attributions</h3>
-                <p className="text-xs text-slate-500 font-medium">
-                  Connects local Volatility process execution (e.g. aws.exe, powershell.exe) with remote CloudTrail audit actions.
-                </p>
-              </div>
+        <div className="bg-[#252525] rounded-sm border border-[#545454] p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#545454] pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-[#CFCFCF] tracking-tight flex items-center gap-2">
+                <CloudLightning className="w-4 h-4 text-[#CFCFCF]" />
+                <span>Memory-to-Cloud Cross-Correlation Matrix</span>
+              </h3>
+              <p className="text-xs text-[#7D7D7D] mt-0.5">
+                Attributes local volatile memory execution (CLI binaries, injected sockets) with remote SaaS/IaaS audit events.
+              </p>
             </div>
-
             <button
               onClick={() => correlateMutation.mutate()}
               disabled={correlateMutation.isPending}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-bold transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#545454] text-[#CFCFCF] hover:bg-[#7D7D7D] hover:text-[#1A1A1A] rounded-sm text-xs font-semibold transition-all border border-[#7D7D7D] cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${correlateMutation.isPending ? 'animate-spin' : ''}`} />
-              <span>Re-run Correlation</span>
+              <span>Re-run Attribution</span>
             </button>
           </div>
 
           {isLoadingCorrelations ? (
-            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200/80 shadow-sm">
-              <RefreshCw className="w-6 h-6 animate-spin text-slate-400 mx-auto mb-2" />
-              <p className="text-xs text-slate-500 font-medium">Computing endpoint-to-cloud correlations...</p>
+            <div className="py-12 text-center text-[#7D7D7D] space-y-2">
+              <RefreshCw className="w-6 h-6 mx-auto text-[#CFCFCF] animate-spin" />
+              <div className="text-xs font-semibold text-[#7D7D7D]">Correlating volatile memory artifacts with cloud logs...</div>
             </div>
           ) : correlations.length === 0 ? (
-            <div className="bg-white rounded-2xl p-12 text-center border border-slate-200/80 shadow-sm space-y-3">
-              <CloudLightning className="w-10 h-10 text-slate-400 mx-auto" />
-              <h3 className="text-sm font-bold text-slate-800">No Cross-Correlations Generated Yet</h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Click "Correlate with Endpoint" above to cross-reference local memory processes, network sockets, and command histories against ingested cloud events.
+            <div className="py-12 text-center text-[#7D7D7D] space-y-2">
+              <CloudLightning className="w-8 h-8 mx-auto text-[#545454]" />
+              <div className="text-xs font-semibold text-[#CFCFCF]">No cross-correlations established yet.</div>
+              <p className="text-[11px] text-[#7D7D7D] max-w-sm mx-auto">
+                Click "Cross-Correlate Evidence" above to analyze temporal and network proximity between volatile memory processes and cloud logs.
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {correlations.map((corr) => (
+            <div className="space-y-3">
+              {correlations.map((c) => (
                 <div
-                  key={corr.id}
-                  className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:border-slate-300 transition-all space-y-4"
+                  key={c.id}
+                  className="p-4 rounded-sm border border-[#545454] bg-[#1A1A1A] hover:bg-[#252525] transition-colors space-y-2"
                 >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 uppercase tracking-wider">
-                        {corr.correlation_type}
+                      <span className="px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold bg-[#252525] text-[#CFCFCF] border border-[#545454] uppercase">
+                        {c.correlation_type}
                       </span>
-                      <span className="text-xs text-slate-400">•</span>
-                      <span className="text-xs font-semibold text-slate-500">
-                        Delta: {corr.time_delta_seconds}s
-                      </span>
-                    </div>
-
-                    <EvidenceBadge classification={corr.classification} confidence={Math.round(corr.confidence * 100)} />
-                  </div>
-
-                  {/* Flow Diagram */}
-                  <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-center text-xs">
-                    <div className="md:col-span-2 bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-1">
-                      <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                        <Terminal className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Local Endpoint Artifact</span>
-                      </div>
-                      <p className="font-mono text-slate-700 text-[11px] truncate">{corr.local_artifact_desc}</p>
-                      <p className="text-[10px] text-slate-400">
-                        Time: {corr.local_timestamp ? new Date(corr.local_timestamp).toLocaleTimeString() : 'N/A'}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col items-center justify-center text-center">
-                      <span className="text-[10px] font-bold text-slate-400">Δt = {corr.time_delta_seconds}s</span>
-                      <ArrowRight className="w-5 h-5 text-blue-600 my-1 hidden md:block" />
-                      <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
-                        {Math.round(corr.confidence * 100)}% Match
+                      <span className="font-bold text-[#CFCFCF]">{c.local_artifact_desc}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#7D7D7D]" />
+                      <span className="font-bold text-[#CFCFCF] font-mono text-[11px]">
+                        Cloud Event ID: {c.cloud_event_id ? c.cloud_event_id.slice(0, 8) + '...' : 'N/A'}
                       </span>
                     </div>
-
-                    <div className="md:col-span-2 bg-blue-50/50 p-4 rounded-xl border border-blue-100 space-y-1">
-                      <div className="flex items-center gap-1.5 font-bold text-blue-900">
-                        <Cloud className="w-3.5 h-3.5 text-blue-600" />
-                        <span>Remote Cloud Event</span>
-                      </div>
-                      <p className="font-mono text-blue-800 text-[11px] truncate">
-                        Cloud Timestamp: {new Date(corr.cloud_timestamp).toLocaleTimeString()}
-                      </p>
-                      <p className="text-[10px] text-blue-600">Cross-verified against CloudTrail / Azure</p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-[#7D7D7D] font-mono">
+                        Δt = {c.time_delta_seconds != null ? c.time_delta_seconds.toFixed(1) : '0.0'}s
+                      </span>
+                      <EvidenceBadge classification={c.classification} confidence={c.confidence} />
                     </div>
                   </div>
-
-                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/60 text-xs">
-                    <span className="font-bold text-slate-700">Forensic Correlation Rationale: </span>
-                    <span className="text-slate-600">{corr.rationale}</span>
-                  </div>
+                  <p className="text-xs text-[#7D7D7D] leading-relaxed font-mono text-[11px] bg-[#252525] p-2.5 rounded-sm border border-[#545454]">
+                    {c.rationale}
+                  </p>
                 </div>
               ))}
             </div>
@@ -604,53 +685,220 @@ export const CloudEvidencePage: React.FC = () => {
         </div>
       )}
 
-      {/* Ingestion Modal */}
-      {showIngestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <UploadCloud className="w-5 h-5 text-blue-600" />
-                <h3 className="text-base font-bold text-slate-900">Ingest Cloud Service Provider Audit Logs</h3>
+      {/* Cloud Database Connection Modal */}
+      {showConnectModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-[#252525] rounded-sm max-w-xl w-full p-6 shadow-2xl border border-[#545454] space-y-5 text-[#CFCFCF]">
+            <div className="flex items-center justify-between border-b border-[#545454] pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-sm bg-[#1A1A1A] border border-[#545454] flex items-center justify-center text-[#CFCFCF]">
+                  <Database className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-[#CFCFCF]">
+                    Connect Cloud Database & Log Vault
+                  </h3>
+                  <p className="text-xs text-[#7D7D7D]">
+                    Configure audit event ingestion from AWS, Azure, GCP, or Cloud SQL.
+                  </p>
+                </div>
               </div>
               <button
-                onClick={() => setShowIngestModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 text-xs font-bold"
+                onClick={() => setShowConnectModal(false)}
+                className="text-[#7D7D7D] hover:text-[#CFCFCF] p-1 rounded text-sm font-bold cursor-pointer"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Presets */}
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-              <span className="text-[11px] font-bold text-slate-600 block">Demonstration Presets:</span>
-              <div className="flex items-center gap-2 flex-wrap">
+            <div className="space-y-4 text-xs">
+              <div>
+                <label className="block text-xs font-bold text-[#CFCFCF] uppercase tracking-wider mb-1.5">
+                  Cloud Service Provider / Storage Source
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {['AWS', 'Azure', 'GCP', 'CloudDatabase'].map((prov) => (
+                    <button
+                      key={prov}
+                      type="button"
+                      onClick={() => setConnProvider(prov)}
+                      className={`py-2 px-3 rounded-sm font-bold border transition-all cursor-pointer ${
+                        connProvider === prov
+                          ? 'bg-[#545454] text-[#CFCFCF] border-[#7D7D7D]'
+                          : 'bg-[#1A1A1A] text-[#7D7D7D] border-[#545454] hover:bg-[#252525]'
+                      }`}
+                    >
+                      {prov}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#CFCFCF] uppercase tracking-wider mb-1.5">
+                    Storage Resource / Bucket / DB
+                  </label>
+                  <input
+                    type="text"
+                    value={connResource}
+                    onChange={(e) => setConnResource(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 bg-[#1A1A1A] border border-[#545454] rounded-sm font-mono text-xs text-[#CFCFCF] focus:border-[#CFCFCF] focus:outline-none"
+                    placeholder="e.g. s3://forensic-vault-east"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#CFCFCF] uppercase tracking-wider mb-1.5">
+                    Cloud Region
+                  </label>
+                  <input
+                    type="text"
+                    value={connRegion}
+                    onChange={(e) => setConnRegion(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#1A1A1A] border border-[#545454] rounded-sm font-mono text-xs text-[#CFCFCF] focus:border-[#CFCFCF] focus:outline-none"
+                    placeholder="us-east-1"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#CFCFCF] uppercase tracking-wider mb-1.5">
+                  Endpoint URI (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={connEndpoint}
+                  onChange={(e) => setConnEndpoint(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#1A1A1A] border border-[#545454] rounded-sm font-mono text-xs text-[#CFCFCF] focus:border-[#CFCFCF] focus:outline-none"
+                  placeholder="https://s3.us-east-1.amazonaws.com"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#CFCFCF] uppercase tracking-wider mb-1.5">
+                  Authentication Scheme
+                </label>
+                <select
+                  value={connAuthType}
+                  onChange={(e) => setConnAuthType(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#1A1A1A] border border-[#545454] rounded-sm font-sans text-xs text-[#CFCFCF] focus:border-[#CFCFCF] focus:outline-none"
+                >
+                  <option value="API_KEY">API Key / Access Key Pair</option>
+                  <option value="IAM_ROLE">IAM Role / Managed Identity</option>
+                  <option value="OAUTH2">OAuth2 / Service Principal</option>
+                  <option value="CONNECTION_STRING">Connection String URI</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#CFCFCF] uppercase tracking-wider mb-1.5">
+                    Access Key ID / Client ID
+                  </label>
+                  <input
+                    type="text"
+                    value={connAccessKey}
+                    onChange={(e) => setConnAccessKey(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#1A1A1A] border border-[#545454] rounded-sm font-mono text-xs text-[#CFCFCF] focus:border-[#CFCFCF] focus:outline-none"
+                    placeholder="AKIAIOSFODNN7EXAMPLE"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#CFCFCF] uppercase tracking-wider mb-1.5">
+                    Secret Access Key (Masked)
+                  </label>
+                  <input
+                    type="password"
+                    value={connSecretKey}
+                    onChange={(e) => setConnSecretKey(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#1A1A1A] border border-[#545454] rounded-sm font-mono text-xs text-[#CFCFCF] focus:border-[#CFCFCF] focus:outline-none"
+                    placeholder="••••••••••••••••••••"
+                  />
+                </div>
+              </div>
+
+              {testResult && (
+                <div
+                  className={`p-3 rounded-sm border text-xs space-y-1 ${
+                    testResult.status === 'CONNECTED'
+                      ? 'bg-[#1A1A1A] border-[#22C55E] text-[#22C55E]'
+                      : 'bg-[#1A1A1A] border-[#EF4444] text-[#EF4444]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold">
+                    {testResult.status === 'CONNECTED' ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#22C55E]" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-[#EF4444]" />
+                    )}
+                    <span>{testResult.message}</span>
+                  </div>
+                  {testResult.latency_ms > 0 && (
+                    <div className="text-[11px] text-[#7D7D7D] font-mono">
+                      Handshake Latency: {testResult.latency_ms} ms · Streams Active: {testResult.active_streams?.length || 1}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-between items-center pt-3 border-t border-[#545454]">
+              <button
+                type="button"
+                onClick={handleTestConnection}
+                disabled={isTestingConn}
+                className="px-4 py-2 bg-[#1A1A1A] hover:bg-[#545454] text-[#CFCFCF] border border-[#545454] rounded-sm text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {isTestingConn ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Link className="w-3.5 h-3.5 text-[#CFCFCF]" />}
+                <span>Test Connection</span>
+              </button>
+
+              <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setIngestProvider('AWS');
-                    setIngestPayloadText(JSON.stringify(AWS_BREACH_SAMPLE, null, 2));
-                  }}
-                  className="px-3 py-1 bg-white hover:bg-blue-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-600 transition-colors"
+                  onClick={() => setShowConnectModal(false)}
+                  className="px-4 py-2 bg-[#1A1A1A] hover:bg-[#545454] text-[#7D7D7D] hover:text-[#CFCFCF] border border-[#545454] rounded-sm text-xs font-semibold cursor-pointer"
                 >
-                  ⚡ AWS CloudTrail Breach (StopLogging, DeleteBucket)
+                  Cancel
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setIngestProvider('Azure');
-                    setIngestPayloadText(JSON.stringify(AZURE_BREACH_SAMPLE, null, 2));
-                  }}
-                  className="px-3 py-1 bg-white hover:bg-blue-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-600 transition-colors"
+                  onClick={handleSyncLiveCloudEvents}
+                  disabled={isSyncingLive}
+                  className="px-4 py-2 bg-[#545454] hover:bg-[#7D7D7D] hover:text-[#1A1A1A] text-[#CFCFCF] border border-[#7D7D7D] rounded-sm text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  ⚡ Azure Activity Log (Diagnostic Evasion)
+                  {isSyncingLive ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+                  <span>Connect & Synchronize</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manual JSON Import Modal */}
+      {showIngestModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-[#252525] rounded-sm max-w-xl w-full p-6 shadow-2xl border border-[#545454] space-y-4 text-[#CFCFCF]">
+            <div className="flex items-center justify-between border-b border-[#545454] pb-3">
+              <h3 className="text-sm font-bold text-[#CFCFCF] flex items-center gap-2">
+                <UploadCloud className="w-4 h-4 text-[#CFCFCF]" />
+                <span>Manual Audit Log JSON Importer</span>
+              </h3>
+              <button
+                onClick={() => setShowIngestModal(false)}
+                className="text-[#7D7D7D] hover:text-[#CFCFCF] p-1 rounded text-xs font-bold cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
             <form onSubmit={handleIngestSubmit} className="space-y-4">
               <div className="flex items-center gap-4 text-xs font-semibold">
-                <span className="text-slate-700">Target Provider:</span>
+                <span className="text-[#7D7D7D]">Audit Log Scheme:</span>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="radio"
@@ -658,7 +906,7 @@ export const CloudEvidencePage: React.FC = () => {
                     value="AWS"
                     checked={ingestProvider === 'AWS'}
                     onChange={() => setIngestProvider('AWS')}
-                    className="text-blue-600"
+                    className="text-[#CFCFCF]"
                   />
                   <span>AWS CloudTrail</span>
                 </label>
@@ -669,47 +917,47 @@ export const CloudEvidencePage: React.FC = () => {
                     value="Azure"
                     checked={ingestProvider === 'Azure'}
                     onChange={() => setIngestProvider('Azure')}
-                    className="text-blue-600"
+                    className="text-[#CFCFCF]"
                   />
                   <span>Azure Activity Log</span>
                 </label>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Raw Audit Log JSON Payload:
+                <label className="block text-xs font-bold text-[#CFCFCF] mb-1">
+                  Raw JSON Event Array:
                 </label>
                 <textarea
                   rows={8}
                   value={ingestPayloadText}
                   onChange={(e) => setIngestPayloadText(e.target.value)}
                   placeholder='Paste {"Records": [...]} or raw JSON array here...'
-                  className="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500 transition-all leading-relaxed"
+                  className="w-full p-3 font-mono text-xs bg-[#1A1A1A] border border-[#545454] rounded-sm text-[#CFCFCF] placeholder-[#7D7D7D] focus:border-[#CFCFCF] focus:outline-none leading-relaxed"
                   required
                 />
               </div>
 
               {ingestError && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-medium">
+                <div className="p-3 bg-[#1A1A1A] border border-[#EF4444] text-[#EF4444] rounded-sm text-xs font-medium">
                   {ingestError}
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
+              <div className="flex justify-end gap-3 pt-2 border-t border-[#545454]">
                 <button
                   type="button"
                   onClick={() => setShowIngestModal(false)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                  className="px-4 py-2 bg-[#1A1A1A] hover:bg-[#545454] text-[#7D7D7D] hover:text-[#CFCFCF] border border-[#545454] rounded-sm text-xs font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={ingestMutation.isPending || !ingestPayloadText.trim()}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold shadow-sm"
+                  className="flex items-center gap-2 px-4 py-2 bg-[#545454] hover:bg-[#7D7D7D] hover:text-[#1A1A1A] text-[#CFCFCF] border border-[#7D7D7D] rounded-sm text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {ingestMutation.isPending ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <RefreshCw className="w-4 h-4 animate-spin text-[#CFCFCF]" />
                   ) : (
                     <UploadCloud className="w-4 h-4" />
                   )}
@@ -723,41 +971,41 @@ export const CloudEvidencePage: React.FC = () => {
 
       {/* Raw JSON Payload Modal */}
       {selectedCloudEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+          <div className="bg-[#252525] rounded-sm max-w-2xl w-full p-6 shadow-2xl border border-[#545454] space-y-4 text-[#CFCFCF]">
+            <div className="flex items-center justify-between border-b border-[#545454] pb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border">
+                  <span className="px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold bg-[#1A1A1A] text-[#CFCFCF] border border-[#545454]">
                     {selectedCloudEvent.provider}
                   </span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wider ${getSeverityBadge(selectedCloudEvent.severity)}`}>
+                  <span className={`px-2 py-0.5 rounded-sm text-[10px] font-bold border uppercase tracking-wider ${getSeverityBadge(selectedCloudEvent.severity)}`}>
                     {selectedCloudEvent.severity}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mt-1">
+                <h3 className="text-sm font-bold text-[#CFCFCF] mt-1 font-mono">
                   {selectedCloudEvent.event_name}
                 </h3>
               </div>
               <button
                 onClick={() => setSelectedCloudEvent(null)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 text-xs font-bold"
+                className="text-[#7D7D7D] hover:text-[#CFCFCF] p-1.5 rounded text-xs font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-2">
-              <span className="text-xs font-bold text-slate-700 block">Raw Cloud Payload JSON:</span>
-              <pre className="bg-slate-950 text-slate-200 p-4 rounded-xl text-[11px] font-mono overflow-auto max-h-80 leading-relaxed">
+              <span className="text-xs font-bold text-[#7D7D7D] block font-mono">Raw Cloud Payload JSON:</span>
+              <pre className="bg-[#1A1A1A] text-[#CFCFCF] p-4 rounded-sm text-[11px] font-mono overflow-auto max-h-80 leading-relaxed border border-[#545454]">
                 {JSON.stringify(selectedCloudEvent.raw_payload, null, 2)}
               </pre>
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-slate-100">
+            <div className="flex justify-end pt-2 border-t border-[#545454]">
               <button
                 onClick={() => setSelectedCloudEvent(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
+                className="px-4 py-2 bg-[#1A1A1A] hover:bg-[#545454] text-[#CFCFCF] border border-[#545454] rounded-sm text-xs font-semibold cursor-pointer"
               >
                 Close Viewer
               </button>

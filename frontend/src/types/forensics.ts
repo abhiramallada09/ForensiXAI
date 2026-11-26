@@ -618,6 +618,10 @@ export interface User {
   username: string;
   full_name?: string;
   role: string;
+  organization?: string;
+  profile_photo?: string;
+  account_status?: string;
+  preferences_json?: Record<string, any>;
   is_active: boolean;
   created_at: string;
 }
@@ -634,12 +638,156 @@ export interface UserSignUp {
   password: string;
   full_name?: string;
   role?: string;
+  organization?: string;
 }
 
 export interface UserLogin {
   username_or_email: string;
   password: string;
 }
+
+export interface UserProfileUpdatePayload {
+  full_name?: string;
+  username?: string;
+  email?: string;
+  profile_photo?: string;
+  organization?: string;
+  preferences_json?: Record<string, any>;
+}
+
+export interface PasswordChangePayload {
+  old_password: string;
+  new_password: string;
+}
+
+export interface CloudConnectionTestPayload {
+  provider: string;
+  resource_name: string;
+  region: string;
+  endpoint_uri?: string;
+  auth_type?: string;
+  access_key_id?: string;
+  secret_access_key?: string;
+}
+
+export interface CloudConnectionTestResult {
+  status: string;
+  provider: string;
+  resource_name: string;
+  region: string;
+  latency_ms: number;
+  message: string;
+  active_streams: string[];
+}
+
+export interface CloudSyncPayload {
+  provider: string;
+  resource_name: string;
+  region: string;
+  event_limit?: number;
+}
+
+// ----------------- Chain of Custody & Court Admissibility (FRE 901/902) -----------------
+
+export interface CustodyLogItem {
+  id: string;
+  case_id: string;
+  evidence_id?: string;
+  user_id?: string;
+  action: string;
+  performed_by: string;
+  timestamp: string;
+  evidence_hash?: string;
+  fre_standard: string;
+  ip_address?: string;
+  details?: string;
+  tamper_seal_signature: string;
+}
+
+export interface CustodyVerificationResult {
+  case_id: string;
+  is_intact: boolean;
+  total_records: number;
+  verified_count: number;
+  anomalous_count: number;
+  fre_rule: string;
+  anomalies: Array<{
+    id: string;
+    action: string;
+    timestamp: string;
+    recorded_seal: string;
+    expected_seal: string;
+  }>;
+}
+
+// ----------------- Suspicion & Review Queue -----------------
+
+export type SuspicionSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type SuspicionStatus = 'NEEDS_REVIEW' | 'UNDER_INVESTIGATION' | 'RESOLVED' | 'CONVERTED_TO_FINDING';
+export type SuspicionType =
+  | 'TIMESTAMP_MANIPULATION'
+  | 'UNUSUAL_PORT_ACTIVITY'
+  | 'DELETED_FILE_TRACE'
+  | 'PROCESS_HOLLOWING'
+  | 'UNAUTHORIZED_LOGIN'
+  | 'LATERAL_MOVEMENT'
+  | 'ANTI_FORENSIC_INDICATOR'
+  | 'OTHER';
+
+export interface SuspicionItem {
+  id: string;
+  suspicion_id: string;
+  case_id: string;
+  title: string;
+  suspicion_type: SuspicionType;
+  severity: SuspicionSeverity;
+  status: SuspicionStatus;
+  description: string;
+  evidence_id?: string;
+  timeline_event_id?: string;
+  converted_finding_id?: string;
+  flagged_by: string;
+  flagged_at: string;
+  resolution_notes?: string;
+  resolved_at?: string;
+  metadata_json?: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+  case_number?: string;
+  case_name?: string;
+  evidence_name?: string;
+}
+
+export interface SuspicionCreatePayload {
+  title: string;
+  suspicion_type: SuspicionType;
+  severity: SuspicionSeverity;
+  description: string;
+  evidence_id?: string;
+  timeline_event_id?: string;
+  flagged_by?: string;
+  metadata_json?: Record<string, any>;
+}
+
+export interface SuspicionUpdatePayload {
+  title?: string;
+  suspicion_type?: SuspicionType;
+  severity?: SuspicionSeverity;
+  status?: SuspicionStatus;
+  description?: string;
+  resolution_notes?: string;
+}
+
+export interface SuspicionSummary {
+  total: number;
+  needs_review: number;
+  under_investigation: number;
+  resolved: number;
+  converted_to_finding: number;
+  critical_high_count: number;
+}
+
+
 
 
 

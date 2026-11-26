@@ -117,14 +117,11 @@ ForensiX AI includes complete user authentication and account registration stori
 To execute the full test suite and workflow validation scripts:
 
 ```powershell
-# Run all 31 automated test cases (using isolated test database)
-py -m pytest -v backend/tests
+# Run all 54 automated backend test cases (using isolated test database)
+.venv\Scripts\pytest backend/tests -v
 
-# Verify Phase 13 (ReportLab PDF Generation & Sealing)
-py scripts/verify_phase13_workflow.py
-
-# Verify Phase 14 (Research Evaluation Benchmark & Demo Scenario Loader)
-py scripts/verify_phase14_workflow.py
+# Verify live runtime backend health
+.venv\Scripts\python scripts/verify_services.py
 
 # Check frontend TypeScript compilation & production build
 cd frontend
@@ -133,15 +130,17 @@ npm run build
 
 ---
 
-### Real-Time Live Investigation Workflow
+### Core Investigation Workflows
 
 Once logged in at `http://localhost:5173`:
-1. **Create Case:** Navigate to **Cases** and register a new case (e.g., `CAS-2026-LIVE`).
-2. **Ingest Evidence:** Upload memory dumps (`.raw`), disk images (`.vhd`), or cloud audit logs (`.json`) into the cryptographically sealed evidence vault.
-3. **Volatility Kernel Forensics:** Run process tree extraction, network socket scans, and unbacked executable RWX VAD detection.
-4. **Deleted File & Carving Analysis:** Detect MFT remnants, closed handles, and carve header signatures (`4D 5A`, `50 4B`).
-5. **Timestamp Reconstruction:** Correlate conflicting MACB timestamps and bound probable event windows $[T_{\text{start}}, T_{\text{end}}]$.
-6. **Anti-Forensic Analysis:** Automatically detect timestomping, audit log wiping (Event 1102), and secure deletion commands.
-7. **Cloud Correlation:** Cross-correlate AWS CloudTrail and Azure Activity records with endpoint memory processes.
-8. **Forensic Examination Reports:** Compile and export standardized evidentiary PDF reports.
+1. **Create Case:** Navigate to **Cases** and register an investigation case (e.g., `CAS-2026-LIVE`).
+2. **Advanced Evidence Ingestion:** Ingest individual files, batch archives, preserved folder trees via `webkitdirectory`, forensic disk images (`.raw`, `.dd`, `.E01`), event logs (`.evtx`), or Volatility 3 memory captures into the read-only vault with automatic SHA-256 calculation.
+3. **Analyst Suspicion & Review Queue:** Flag anomalies during active analysis. Triage unreviewed hypotheses under `SUSPICIOUS` classification and convert substantiated findings into official courtroom-admissible findings.
+4. **Volatility Kernel Forensics:** Run process tree extraction, network socket scans, and unbacked executable RWX VAD detection.
+5. **Deleted File & Carving Analysis:** Detect MFT remnants, closed handles, and carve header signatures (`4D 5A`, `50 4B`).
+6. **Timestamp Reconstruction:** Correlate conflicting MACB timestamps and bound probable event windows $[T_{\text{start}}, T_{\text{end}}]$.
+7. **Anti-Forensic Analysis:** Automatically detect timestomping, audit log wiping (Event 1102), and secure deletion commands.
+8. **Cloud Sources & Cross-Correlation:** Connect AWS CloudTrail/S3, Azure Activity Blobs, and GCP Audit sinks to cross-correlate SaaS/IaaS events with endpoint memory.
+9. **Chain of Custody & Court Admissibility:** Audit the immutable HMAC-SHA256 tamper-sealed ledger compliant with FRE 902(11)/902(14).
+10. **Forensic Examination Reports:** Compile and export standardized evidentiary PDF reports.
 

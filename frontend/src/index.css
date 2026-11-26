@@ -4,7 +4,9 @@
 
 @layer base {
   body {
-    @apply bg-[#F4F7FC] text-[#0F172A] font-sans antialiased;
+    @apply bg-deep-navy text-forensic-white font-sans antialiased;
+    background-color: #1A1A1A;
+    color: #F8FAFC;
   }
 }
 
@@ -15,15 +17,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #1A1A1A;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+  background: #3D3D3D;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #545454;
 }
-

@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Suspicion Modal — ForensiX AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-navy': '#1A1A1A',
+        'midnight-navy': '#252525',
+        'dark-slate': '#2E2E2E',
+        'slate-elevated': '#383838',
+        'forensic-white': '#F8FAFC',
+        'light-gray': '#CFCFCF',
+        'medium-gray': '#7D7D7D',
+        'muted-gray': '#9A9A9A',
+        'cyan-accent': '#CFCFCF',
+        'secondary-blue': '#545454',
+        'warning-amber': '#F59E0B',
+        'critical-red': '#EF4444',
+        'success-green': '#22C55E',
+        'primary': '#CFCFCF',
+        'on-primary': '#252525',
+        'primary-container': '#545454',
+        'on-primary-container': '#F8FAFC',
+        'secondary': '#CFCFCF',
+        'on-secondary': '#252525',
+        'secondary-container': '#383838',
+        'on-secondary-container': '#F8FAFC',
+        'surface': '#252525',
+        'on-surface': '#F8FAFC',
+        'surface-container': '#2E2E2E',
+        'on-surface-container': '#F8FAFC',
+        'surface-variant': '#383838',
+        'on-surface-variant': '#CFCFCF',
+        'outline': '#3D3D3D',
+        'outline-strong': '#545454',
+        'error': '#EF4444',
+        'on-error': '#1A1A1A',
+        'error-container': '#410004',
+        'on-error-container': '#FFB3AD',
+        'warning': '#F59E0B',
+        'on-warning': '#1A1A1A',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'success': '#22C55E',
+        'on-success': '#1A1A1A',
+        'success-container': '#003915',
+        'on-success-container': '#C5FFC9',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-deep-navy text-forensic-white font-body min-h-[1024px] flex items-center justify-center p-6" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Modal Dialog: Add Suspicion (Mark for Further Investigation) -->
+  <div role="dialog" aria-modal="true" aria-labelledby="suspicion-modal-title" class="w-full max-w-2xl bg-midnight-navy border border-outline-strong rounded flex flex-col">
+
+    <!-- Modal Header -->
+    <header class="px-6 py-4 bg-dark-slate border-b border-outline flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-[20px] text-warning-amber" aria-hidden="true">flag</span>
+        <div>
+          <h1 id="suspicion-modal-title" class="font-headline text-headline-md text-forensic-white" data-design-text-token="headline-md">Add Suspicion — Mark for Further Investigation</h1>
+          <span class="font-mono text-mono-sm text-muted-gray">CASE-2026-0012 · Suspicious Cloud Account Activity</span>
+        </div>
+      </div>
+      <button type="button" aria-label="Close modal" class="p-1.5 rounded-sm bg-midnight-navy border border-outline text-light-gray hover:text-forensic-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <!-- Modal Body -->
+    <form class="p-6 flex flex-col gap-5" onsubmit="return false;">
+      <!-- Evidence & Classification Notice -->
+      <div class="bg-warning-container border border-warning-amber rounded-sm p-3 flex items-start gap-2.5">
+        <span class="material-symbols-outlined text-[18px] text-warning-amber shrink-0 mt-0.5" aria-hidden="true">info</span>
+        <p class="font-body text-body-sm text-on-warning-container">
+          Flagging an item marks it as <strong class="font-semibold">SUSPICIOUS</strong> in the Review Queue. It is not recorded as a confirmed finding until correlated and verified.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-gray">Evidence ID (Auto-selected)</span>
+          <input type="text" value="EVD-0012 — iam_policy_export.json" readonly class="w-full px-3 py-2 rounded-sm bg-deep-navy border border-outline text-cyan-accent font-mono text-mono-sm">
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-gray">Suspicion Type</span>
+          <select class="w-full px-3 py-2 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+            <option>Suspicious File</option>
+            <option selected>Suspicious Timestamp</option>
+            <option>Possible Deletion</option>
+            <option>Possible Log Tampering</option>
+            <option>Unusual User Activity</option>
+            <option>Suspicious Cloud Activity</option>
+            <option>Metadata Inconsistency</option>
+            <option>Hash Mismatch</option>
+            <option>Missing Expected Evidence</option>
+            <option>Other</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-gray">Severity</span>
+          <select class="w-full px-3 py-2 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+            <option>Low</option>
+            <option>Medium</option>
+            <option selected>High</option>
+            <option>Critical</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-md text-light-gray">Review Status</span>
+          <select class="w-full px-3 py-2 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+            <option selected>Needs Review</option>
+            <option>Under Investigation</option>
+            <option>Resolved</option>
+            <option>Included in Finding</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="font-label text-label-md text-light-gray">Analyst Note — Why do you consider this suspicious?</span>
+        <textarea rows="4" class="w-full px-3 py-2.5 rounded-sm bg-dark-slate border border-outline-strong text-forensic-white font-body text-body-sm focus:border-cyan-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">Local file export header reports 06:14:00 UTC, whereas CloudTrail eventTime records 10:32:14 UTC. Possible timestamp manipulation indicator detected; requires correlation with Azure AD sign-in logs (EVD-0009).</textarea>
+      </label>
+
+      <div class="flex flex-col gap-1.5">
+        <span class="font-label text-label-md text-light-gray">Related Evidence Items</span>
+        <div class="flex flex-wrap gap-2 bg-dark-slate border border-outline rounded-sm p-3">
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-midnight-navy border border-outline-strong cursor-pointer">
+            <input type="checkbox" checked class="rounded-sm bg-dark-slate border-outline-strong text-primary">
+            <span class="font-mono text-mono-sm text-forensic-white">EVD-0009</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-midnight-navy border border-outline-strong cursor-pointer">
+            <input type="checkbox" checked class="rounded-sm bg-dark-slate border-outline-strong text-primary">
+            <span class="font-mono text-mono-sm text-forensic-white">EVD-0017</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-midnight-navy border border-outline cursor-pointer">
+            <input type="checkbox" class="rounded-sm bg-dark-slate border-outline-strong text-primary">
+            <span class="font-mono text-mono-sm text-light-gray">EVD-0004</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="border-t border-outline pt-4 flex items-center justify-end gap-3">
+        <button type="button" class="px-4 py-2 rounded-sm bg-dark-slate text-light-gray border border-outline-strong hover:bg-slate-elevated font-label text-label-md">Cancel</button>
+        <button type="submit" class="inline-flex items-center gap-2 px-5 py-2 rounded-sm bg-warning-amber text-on-warning font-label text-label-md font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning-amber">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">flag</span>
+          <span>Add to Investigation Queue</span>
+        </button>
+      </footer>
+    </form>
+
+  </div>
+
+
+</body></html>

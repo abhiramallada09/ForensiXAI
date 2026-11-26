@@ -5,9 +5,14 @@ pydantic>=2.6.4
 pydantic-settings>=2.2.1
 python-multipart>=0.0.9
 
+# Authentication & Cryptography
+PyJWT>=2.8.0
+cryptography>=42.0.0
+
 # Database & ORM
 sqlalchemy==2.0.38
 aiosqlite>=0.20.0
+pymongo>=4.0.0
 
 # Asynchronous file I/O & Networking
 aiofiles>=23.2.1

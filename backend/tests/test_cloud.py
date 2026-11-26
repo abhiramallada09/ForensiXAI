@@ -237,3 +237,57 @@ def test_cloud_rest_api(setup_db: Session):
     res_after = client.get(f"/api/v1/cases/{test_case.id}/cloud")
     assert res_after.json()["total_records"] == 0
 
+
+def test_cloud_connection_and_live_sync(setup_db: Session):
+    db = setup_db
+    c_num = f"CASE-CONN-{uuid.uuid4().hex[:6]}"
+    test_case = Case(
+        case_number=c_num,
+        name="Live Cloud Connector Test",
+        investigator="A. Abhiram",
+        status="Analyzing",
+    )
+    db.add(test_case)
+    db.commit()
+
+    # 1. Test Cloud Connection Endpoint
+    test_res = client.post(
+        f"/api/v1/cases/{test_case.id}/cloud/connect/test",
+        json={
+            "provider": "AWS",
+            "resource_name": "s3://forensix-audit-vault-east",
+            "region": "us-east-1",
+            "auth_type": "API_KEY",
+            "access_key_id": "AKIAIOSFODNN7EXAMPLE",
+            "secret_access_key": "mock_secret_key_12345",
+        },
+    )
+    assert test_res.status_code == 200
+    conn_data = test_res.json()
+    assert conn_data["status"] == "CONNECTED"
+    assert conn_data["latency_ms"] > 0
+    assert len(conn_data["active_streams"]) >= 1
+
+    # 2. Test Live Sync Endpoint
+    sync_res = client.post(
+        f"/api/v1/cases/{test_case.id}/cloud/connect/sync",
+        json={
+            "provider": "AWS",
+            "resource_name": "s3://forensix-audit-vault-east",
+            "region": "us-east-1",
+            "event_limit": 10,
+        },
+    )
+    assert sync_res.status_code == 200
+    sync_data = sync_res.json()
+    assert sync_data["success"] is True
+    assert sync_data["events_ingested"] >= 1
+    assert sync_data["anti_forensic_evasion_detected"] >= 1
+
+    # 3. Test Cloud Connection Status Endpoint
+    status_res = client.get(f"/api/v1/cases/{test_case.id}/cloud/connect/status")
+    assert status_res.status_code == 200
+    status_data = status_res.json()
+    assert status_data["is_connected"] is True
+    assert status_data["total_cloud_records"] >= 1
+

@@ -15,7 +15,6 @@ import {
   Layers,
   Trash2,
   X,
-  Clock,
   GitCompare,
 } from 'lucide-react';
 import {
@@ -30,7 +29,6 @@ import {
   TimelineEventCreatePayload,
   EvidenceClassification,
 } from '../types/forensics';
-import { EvidenceBadge } from '../components/common/EvidenceBadge';
 import { useCase } from '../context/CaseContext';
 
 const EVENT_TYPE_FILTERS = [
@@ -64,6 +62,7 @@ export const TimelinePage: React.FC = () => {
   const [selectedClassification, setSelectedClassification] = useState<'All' | EvidenceClassification>('All');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [viewMode, setViewMode] = useState<'timeline' | 'table'>('timeline');
 
   // Add Event Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -75,7 +74,7 @@ export const TimelinePage: React.FC = () => {
   const [eventSource, setEventSource] = useState<string>('Volatility 3 (windows.pslist)');
   const [eventType, setEventType] = useState<string>('Process Started');
   const [eventDescription, setEventDescription] = useState<string>('');
-  const [eventConfidence, setEventConfidence] = useState<number>(0.9);
+  const [eventConfidence] = useState<number>(0.9);
   const [eventClassification, setEventClassification] = useState<EvidenceClassification>('CORRELATED');
   const [linkedEvidenceId, setLinkedEvidenceId] = useState<string>('');
 
@@ -155,67 +154,112 @@ export const TimelinePage: React.FC = () => {
       case 'File Modified':
       case 'File Accessed':
       case 'File Deleted':
-        return <FileText className="w-4 h-4 text-blue-600" />;
+        return <FileText className="w-3.5 h-3.5 text-cyan-accent" />;
       case 'Process Started':
-        return <Terminal className="w-4 h-4 text-emerald-600" />;
+        return <Terminal className="w-3.5 h-3.5 text-success-green" />;
       case 'Network Activity':
-        return <Wifi className="w-4 h-4 text-rose-600" />;
+        return <Wifi className="w-3.5 h-3.5 text-critical-red" />;
       case 'Login':
-        return <LogIn className="w-4 h-4 text-purple-600" />;
+        return <LogIn className="w-3.5 h-3.5 text-warning-amber" />;
       case 'Cloud Activity':
-        return <Cloud className="w-4 h-4 text-cyan-600" />;
+        return <Cloud className="w-3.5 h-3.5 text-cyan-accent" />;
       default:
-        return <History className="w-4 h-4 text-slate-600" />;
+        return <History className="w-3.5 h-3.5 text-light-gray" />;
     }
   };
 
-  const getTimelineNodeColor = (classification: EvidenceClassification) => {
+  const getClassificationBadge = (classification: EvidenceClassification) => {
     switch (classification) {
       case 'OBSERVED':
-        return 'bg-emerald-500 ring-emerald-100 border-emerald-400';
+        return (
+          <span className="px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container border border-cyan-accent font-label text-label-sm uppercase font-semibold">
+            OBSERVED
+          </span>
+        );
       case 'CORRELATED':
-        return 'bg-blue-500 ring-blue-100 border-blue-400';
+        return (
+          <span className="px-2 py-0.5 rounded-sm bg-primary-container text-on-primary-container border border-secondary-blue font-label text-label-sm uppercase font-semibold">
+            CORRELATED
+          </span>
+        );
       case 'RECONSTRUCTED':
-        return 'bg-purple-500 ring-purple-100 border-purple-400';
+        return (
+          <span className="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container border border-warning-amber font-label text-label-sm uppercase font-semibold">
+            RECONSTRUCTED
+          </span>
+        );
       case 'SUSPICIOUS':
-        return 'bg-rose-500 ring-rose-100 border-rose-400';
+        return (
+          <span className="px-2 py-0.5 rounded-sm bg-error-container text-on-error-container border border-critical-red font-label text-label-sm uppercase font-semibold">
+            SUSPICIOUS
+          </span>
+        );
       default:
-        return 'bg-slate-400 ring-slate-100 border-slate-300';
+        return (
+          <span className="px-2 py-0.5 rounded-sm bg-dark-slate text-light-gray border border-outline font-label text-label-sm uppercase font-semibold">
+            {classification}
+          </span>
+        );
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner & Header Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+    <div className="flex flex-col gap-6">
+      {/* Top Banner (Official Design Reference) */}
+      <section className="bg-midnight-navy border border-outline rounded p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 tracking-tight">
-            Chronological Forensic Timeline Engine
-          </h2>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Correlated temporal sequence synthesized from filesystem MACB timestamps, process executions, network logs, and cloud trails.
+          <h1 className="font-headline text-headline-lg text-forensic-white font-bold">
+            Forensic Timeline &amp; Event Reconstruction
+          </h1>
+          <p className="font-body text-body-sm text-muted-gray mt-0.5">
+            Chronological correlation across workstation and cloud sources.{' '}
+            <span className="text-warning-amber font-semibold">RECONSTRUCTED</span> events are mathematically inferred and never presented as raw unverified evidence.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1 bg-dark-slate p-0.5 rounded-sm border border-outline text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode('timeline')}
+              className={`px-3 py-1 rounded-sm font-label text-label-sm font-semibold transition-colors ${
+                viewMode === 'timeline'
+                  ? 'bg-primary text-on-primary'
+                  : 'text-muted-gray hover:text-forensic-white'
+              }`}
+            >
+              Timeline View
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`px-3 py-1 rounded-sm font-label text-label-sm font-semibold transition-colors ${
+                viewMode === 'table'
+                  ? 'bg-primary text-on-primary'
+                  : 'text-muted-gray hover:text-forensic-white'
+              }`}
+            >
+              Table View
+            </button>
+          </div>
+
           <Link
             to="/correlation"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold border border-blue-200 transition-all"
-            title="Inspect multi-source correlation clusters"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-dark-slate hover:bg-slate-elevated text-cyan-accent border border-outline font-label text-label-sm font-semibold transition-colors"
           >
-            <GitCompare className="w-3.5 h-3.5 text-blue-600" />
-            <span>Multi-Evidence Correlation</span>
+            <GitCompare className="w-3.5 h-3.5" />
+            <span>Correlate</span>
           </Link>
 
           {activeCase && (
             <button
               onClick={() => rebuildMutation.mutate(activeCase.id)}
               disabled={rebuildMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-dark-slate hover:bg-slate-elevated text-light-gray border border-outline font-label text-label-sm font-semibold transition-colors disabled:opacity-50"
               title="Extract all evidence MACB timestamps into timeline"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${rebuildMutation.isPending ? 'animate-spin' : ''}`} />
-              <span>Sync Evidence MACB</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${rebuildMutation.isPending ? 'animate-spin text-cyan-accent' : ''}`} />
+              <span>Sync MACB</span>
             </button>
           )}
 
@@ -225,29 +269,29 @@ export const TimelinePage: React.FC = () => {
               else if (allCases.length > 0) setTargetCaseId(allCases[0].id);
               setIsAddModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#1E50FF] hover:bg-blue-600 active:scale-[0.98] transition-all text-white text-xs font-semibold rounded-xl shadow-md shadow-blue-600/30"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container rounded-sm font-label text-label-sm font-semibold transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            <span>Add Correlated Event</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Add Event</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Filter and Control Bar */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+      {/* Filter and Control Bar (Official Design Reference) */}
+      <section className="bg-midnight-navy border border-outline rounded p-4 flex flex-col gap-3">
         {/* Classification Quick Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+          <span className="font-label text-label-sm text-muted-gray uppercase mr-1">
             Classification:
           </span>
           {CLASSIFICATION_FILTERS.map((cls) => (
             <button
               key={cls}
               onClick={() => setSelectedClassification(cls)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all shrink-0 ${
+              className={`px-2.5 py-1 rounded-sm font-label text-label-sm font-semibold transition-colors shrink-0 ${
                 selectedClassification === cls
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-dark-slate text-cyan-accent border border-outline'
+                  : 'text-muted-gray hover:text-forensic-white hover:bg-dark-slate/50'
               }`}
             >
               {cls}
@@ -256,18 +300,18 @@ export const TimelinePage: React.FC = () => {
         </div>
 
         {/* Event Type Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs border-t border-slate-100 pt-3">
-          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+        <div className="flex items-center gap-1 overflow-x-auto pb-1 text-xs border-t border-outline pt-2">
+          <span className="font-label text-label-sm text-muted-gray uppercase mr-1">
             Event Type:
           </span>
           {EVENT_TYPE_FILTERS.map((type) => (
             <button
               key={type}
               onClick={() => setSelectedEventType(type)}
-              className={`px-3 py-1 rounded-xl text-xs font-semibold transition-colors shrink-0 ${
+              className={`px-2.5 py-1 rounded-sm font-label text-label-sm transition-colors shrink-0 ${
                 selectedEventType === type
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-dark-slate text-forensic-white border border-outline font-semibold'
+                  : 'text-muted-gray hover:text-forensic-white hover:bg-dark-slate/40'
               }`}
             >
               {type}
@@ -276,25 +320,23 @@ export const TimelinePage: React.FC = () => {
         </div>
 
         {/* Search, Case Selector & Chronological Sort Toggle */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-3 border-t border-slate-100">
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            {/* Search Input */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-outline">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto flex-wrap">
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-muted-gray absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search event descriptions..."
-                className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-9 pr-3 py-1.5 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white placeholder-muted-gray focus:border-cyan-accent focus:outline-none"
               />
             </div>
 
-            {/* Case Selector */}
             <select
               value={selectedCaseId}
               onChange={(e) => setSelectedCaseId(e.target.value)}
-              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 shrink-0"
+              className="px-3 py-1.5 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
             >
               <option value="ALL">All Investigation Cases</option>
               {allCases.map((c) => (
@@ -305,335 +347,333 @@ export const TimelinePage: React.FC = () => {
             </select>
           </div>
 
-          {/* Chronological Sorting Switch */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-dark-slate hover:bg-slate-elevated text-light-gray border border-outline rounded-sm text-xs font-semibold transition-colors"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
-              <span>{sortOrder === 'asc' ? 'Oldest First (Chronological)' : 'Newest First'}</span>
+              <span>{sortOrder === 'asc' ? 'Oldest First' : 'Newest First'}</span>
             </button>
-            <span className="text-xs text-slate-500 font-medium">
-              <strong className="text-slate-900">{timelineEvents.length}</strong> events
+            <span className="font-mono text-mono-sm text-muted-gray">
+              <strong className="text-forensic-white">{timelineEvents.length}</strong> indexed events
             </span>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Main Interactive Timeline Stream */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
+      <section className="bg-midnight-navy border border-outline rounded p-5 flex flex-col gap-3">
         {isLoading ? (
-          <div className="p-12 text-center text-xs text-slate-500 font-medium">
-            Loading chronological timeline events...
+          <div className="p-12 text-center text-xs text-muted-gray font-mono">
+            Loading chronological timeline events and MACB indices...
           </div>
         ) : timelineEvents.length === 0 ? (
-          <div className="p-12 text-center space-y-2">
-            <History className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-            <p className="text-sm font-bold text-slate-700">No Timeline Events Found</p>
-            <p className="text-xs text-slate-500">
-              Upload evidence files or click &quot;Sync Evidence MACB&quot; to populate filesystem timeline events.
+          <div className="p-12 text-center flex flex-col items-center gap-3">
+            <History className="w-10 h-10 text-muted-gray" />
+            <p className="font-title text-title-md text-forensic-white">No Timeline Events Found</p>
+            <p className="font-body text-body-sm text-muted-gray max-w-md">
+              Upload evidence files or click &ldquo;Sync MACB&rdquo; to populate filesystem and cloud timeline events.
             </p>
-            <div className="pt-3">
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add First Event</span>
-              </button>
-            </div>
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary text-on-primary text-xs font-semibold rounded-sm hover:bg-primary-container"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Correlated Event</span>
+            </button>
           </div>
-        ) : (
-          <div className="relative pl-6 sm:pl-8 space-y-8">
-            {/* Continuous Vertical Timeline Line */}
-            <div className="absolute top-4 bottom-4 left-[15px] sm:left-[19px] w-0.5 bg-slate-200" />
-
+        ) : viewMode === 'timeline' ? (
+          /* Stream Cards (Matching Reference HTML) */
+          <div className="flex flex-col gap-3">
             {timelineEvents.map((ev: TimelineEvent) => {
-              const nodeColor = getTimelineNodeColor(ev.classification);
               const eventDate = new Date(ev.timestamp);
+              const isReconstructed = ev.classification === 'RECONSTRUCTED';
+              const isSuspicious = ev.classification === 'SUSPICIOUS';
 
               return (
-                <div key={ev.id} className="relative flex items-start gap-4 group">
-                  {/* Timeline Node Bullet */}
-                  <div
-                    className={`w-4 h-4 rounded-full ring-4 shrink-0 mt-1 z-10 ${nodeColor} shadow-sm`}
-                  />
+                <div
+                  key={ev.id}
+                  className={`grid grid-cols-1 md:grid-cols-12 gap-4 rounded-sm p-4 items-start transition-colors ${
+                    isReconstructed
+                      ? 'bg-midnight-navy border border-dashed border-warning-amber'
+                      : isSuspicious
+                      ? 'bg-midnight-navy border border-critical-red'
+                      : 'bg-dark-slate border border-outline hover:border-outline-strong'
+                  }`}
+                >
+                  {/* Col 2: Timestamp */}
+                  <div className="md:col-span-2 flex flex-col">
+                    <span className="font-mono text-mono-md text-forensic-white tabular-nums font-semibold">
+                      {isReconstructed ? '~' : ''}{eventDate.toTimeString().slice(0, 8)} UTC
+                    </span>
+                    <span className="font-mono text-mono-sm text-muted-gray">
+                      {eventDate.toLocaleDateString()}
+                    </span>
+                  </div>
 
-                  {/* Event Content Card */}
-                  <div className="flex-1 bg-slate-50/70 hover:bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5 transition-all space-y-2.5">
-                    {/* Header Row */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 pb-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {/* Event Type with Icon */}
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-900 shadow-2xs">
-                          {getEventIcon(ev.event_type)}
-                          <span>{ev.event_type}</span>
-                        </div>
-
-                        {/* Evidence Classification Badge */}
-                        <EvidenceBadge
-                          classification={ev.classification}
-                          confidence={ev.confidence * 100}
-                        />
-
-                        {/* Source Tag */}
-                        <span className="font-mono text-[10px] text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded">
-                          Source: {ev.timestamp_source}
-                        </span>
-                      </div>
-
-                      {/* Timestamp (UTC & Local) */}
-                      <div className="flex items-center gap-2 text-right">
-                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="font-mono text-xs font-bold text-slate-800">
-                          {eventDate.toLocaleString()}
-                        </span>
-                      </div>
+                  {/* Col 7: Details */}
+                  <div className="md:col-span-7 flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {getClassificationBadge(ev.classification)}
+                      <span className="font-mono text-mono-sm text-cyan-accent font-semibold">
+                        EVT-{ev.id.slice(0, 4).toUpperCase()}
+                      </span>
+                      <span className="flex items-center gap-1 font-label text-label-sm text-muted-gray uppercase">
+                        {getEventIcon(ev.event_type)}
+                        <span>{ev.event_type}</span>
+                      </span>
                     </div>
 
-                    {/* Reconstructed Event Interval Banner (if window exists) */}
-                    {ev.timestamp_end && (
-                      <div className="p-2.5 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-900 flex items-center justify-between">
-                        <span className="font-semibold">
-                          Reconstructed Event Interval Window:
-                        </span>
-                        <span className="font-mono font-bold">
-                          {eventDate.toLocaleTimeString()} —{' '}
-                          {new Date(ev.timestamp_end).toLocaleTimeString()}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Description */}
-                    <p className="text-xs text-slate-800 font-medium leading-relaxed">
+                    <p className="font-body text-body-md text-forensic-white font-medium leading-relaxed">
                       {ev.description}
                     </p>
 
-                    {/* Footer: Linked Evidence & Actions */}
-                    <div className="flex items-center justify-between text-xs pt-1">
-                      <div className="flex items-center gap-2">
-                        {ev.source_evidence_filename ? (
-                          <Link
-                            to={`/evidence/${ev.evidence_id}`}
-                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-600 hover:text-blue-800 bg-blue-50/80 px-2.5 py-1 rounded-lg border border-blue-200/60"
-                          >
-                            <Layers className="w-3 h-3" />
-                            <span>Linked Evidence: {ev.source_evidence_filename}</span>
-                          </Link>
-                        ) : ev.case_number ? (
-                          <span className="font-mono text-[11px] text-slate-400">
-                            Bound to: {ev.case_number}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <button
-                        onClick={() => {
-                          if (window.confirm('Delete this timeline event?')) {
-                            deleteMutation.mutate(ev.id);
-                          }
-                        }}
-                        className="text-slate-400 hover:text-rose-600 p-1 rounded transition-colors"
-                        title="Remove timeline event"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-light-gray pt-0.5">
+                      {ev.source_evidence_filename && (
+                        <Link
+                          to={`/evidence/${ev.evidence_id}`}
+                          className="font-mono text-cyan-accent hover:underline flex items-center gap-1"
+                        >
+                          <Layers className="w-3 h-3" />
+                          <span>{ev.source_evidence_filename}</span>
+                        </Link>
+                      )}
+                      {ev.timestamp_end && (
+                        <span className="text-warning-amber font-mono text-[11px]">
+                          Interval: {new Date(ev.timestamp).toLocaleTimeString()} – {new Date(ev.timestamp_end).toLocaleTimeString()}
+                        </span>
+                      )}
                     </div>
+                  </div>
+
+                  {/* Col 3: Confidence & Provenance */}
+                  <div className="md:col-span-3 flex flex-col md:items-end justify-between h-full gap-2 text-xs">
+                    <div className="flex flex-col md:items-end">
+                      <span className="font-mono text-mono-sm text-success-green tabular-nums font-semibold">
+                        Confidence: {(ev.confidence * 100).toFixed(0)}%
+                      </span>
+                      <span className="font-body text-label-md text-muted-gray text-right">
+                        {ev.timestamp_source}
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        if (window.confirm('Delete this timeline event?')) {
+                          deleteMutation.mutate(ev.id);
+                        }
+                      }}
+                      className="text-muted-gray hover:text-critical-red p-1 rounded-sm"
+                      title="Remove Event"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               );
             })}
           </div>
+        ) : (
+          /* Table View */
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-dark-slate border-b border-outline">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Timestamp</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Event ID</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Classification</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Event Type</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Description</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase">Source</th>
+                  <th scope="col" className="px-4 py-2.5 font-label text-label-sm text-muted-gray uppercase text-right">Confidence</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-outline text-xs">
+                {timelineEvents.map((ev: TimelineEvent) => (
+                  <tr key={ev.id} className="hover:bg-slate-elevated transition-colors">
+                    <td className="px-4 py-3 font-mono text-mono-sm text-forensic-white whitespace-nowrap">
+                      {new Date(ev.timestamp).toUTCString()}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-mono-sm text-cyan-accent font-semibold">
+                      EVT-{ev.id.slice(0, 4).toUpperCase()}
+                    </td>
+                    <td className="px-4 py-3">{getClassificationBadge(ev.classification)}</td>
+                    <td className="px-4 py-3 font-body text-light-gray">{ev.event_type}</td>
+                    <td className="px-4 py-3 font-body text-forensic-white max-w-md truncate">{ev.description}</td>
+                    <td className="px-4 py-3 font-mono text-mono-sm text-muted-gray">{ev.timestamp_source}</td>
+                    <td className="px-4 py-3 font-mono text-mono-sm text-success-green text-right">
+                      {(ev.confidence * 100).toFixed(0)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
+      </section>
 
-      {/* Add Correlated Event Modal */}
+      {/* Add Correlated Event Modal (Dark Theme) */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in-95 duration-150 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-midnight-navy border border-outline rounded max-w-xl w-full p-6 text-forensic-white relative shadow-2xl animate-in fade-in duration-150">
             <button
               onClick={() => setIsAddModalOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-slate-600"
+              className="absolute top-4 right-4 text-muted-gray hover:text-forensic-white"
             >
               <X className="w-5 h-5" />
             </button>
+            <h3 className="font-headline text-title-md text-forensic-white mb-1">
+              Add Correlated Forensic Timeline Event
+            </h3>
+            <p className="font-body text-body-sm text-muted-gray mb-4">
+              Bind verified host artifacts or inferred cloud intervals into the case master ledger.
+            </p>
 
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">
-                Register Correlated Forensic Event
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Add an observed or reconstructed temporal milestone to the case investigation timeline.
-              </p>
-            </div>
-
-            <form onSubmit={handleCreateSubmit} className="space-y-3.5 text-xs">
+            <form onSubmit={handleCreateSubmit} className="flex flex-col gap-4">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Target Case *
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                  Investigation Docket *
                 </label>
                 <select
-                  required
                   value={targetCaseId}
                   onChange={(e) => setTargetCaseId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
                 >
                   {allCases.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.case_number} — {c.name}
+                      {c.case_number}: {c.name}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Event Type *
-                  </label>
-                  <select
-                    value={eventType}
-                    onChange={(e) => setEventType(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {EVENT_TYPE_FILTERS.filter((t) => t !== 'All').map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Classification *
-                  </label>
-                  <select
-                    value={eventClassification}
-                    onChange={(e) =>
-                      setEventClassification(e.target.value as EvidenceClassification)
-                    }
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {CLASSIFICATION_FILTERS.filter((c) => c !== 'All').map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Observed Timestamp *
+                  <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                    Event Start (UTC) *
                   </label>
                   <input
                     type="datetime-local"
                     required
                     value={eventTimestamp}
                     onChange={(e) => setEventTimestamp(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                    className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Window End Timestamp (Optional)
+                  <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                    Event End (Optional Window)
                   </label>
                   <input
                     type="datetime-local"
                     value={eventTimestampEnd}
                     onChange={(e) => setEventTimestampEnd(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                    className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Timestamp Source (Provenance) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={eventSource}
-                  onChange={(e) => setEventSource(e.target.value)}
-                  placeholder="e.g., Volatility 3 (windows.pslist), EventLog ID 4624, CloudTrail"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                    Event Classification *
+                  </label>
+                  <select
+                    value={eventClassification}
+                    onChange={(e) => setEventClassification(e.target.value as EvidenceClassification)}
+                    className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
+                  >
+                    <option value="OBSERVED">OBSERVED (Raw Host Verification)</option>
+                    <option value="CORRELATED">CORRELATED (Multi-Source Matched)</option>
+                    <option value="RECONSTRUCTED">RECONSTRUCTED (Inferred Probable Event)</option>
+                    <option value="SUSPICIOUS">SUSPICIOUS (Hostile Indicator)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                    Event Category *
+                  </label>
+                  <select
+                    value={eventType}
+                    onChange={(e) => setEventType(e.target.value)}
+                    className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
+                  >
+                    <option value="Process Started">Process Started</option>
+                    <option value="File Created">File Created</option>
+                    <option value="File Modified">File Modified</option>
+                    <option value="File Accessed">File Accessed</option>
+                    <option value="File Deleted">File Deleted</option>
+                    <option value="Network Activity">Network Activity</option>
+                    <option value="Login">Login Event</option>
+                    <option value="Cloud Activity">Cloud Activity</option>
+                  </select>
+                </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">
+                <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
                   Event Description *
                 </label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   required
+                  placeholder="e.g. S3 object deletion command executed on s3://corp-audit-archive"
                   value={eventDescription}
                   onChange={(e) => setEventDescription(e.target.value)}
-                  placeholder="Detailed description of the temporal action observed or reconstructed..."
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
                 />
               </div>
 
-              {availableEvidence.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Link Source Evidence File (Optional)
+                  <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                    Source Provenance
+                  </label>
+                  <input
+                    type="text"
+                    value={eventSource}
+                    onChange={(e) => setEventSource(e.target.value)}
+                    className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-label text-label-sm text-light-gray uppercase mb-1">
+                    Linked Evidence Artifact
                   </label>
                   <select
                     value={linkedEvidenceId}
                     onChange={(e) => setLinkedEvidenceId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 bg-dark-slate border border-outline-strong rounded-sm text-xs text-forensic-white focus:border-cyan-accent focus:outline-none"
                   >
-                    <option value="">None / External Source</option>
-                    {availableEvidence.map((evi) => (
-                      <option key={evi.id} value={evi.id}>
-                        {evi.evidence_number} — {evi.filename} ({evi.file_type})
+                    <option value="">No Direct File Binding</option>
+                    {availableEvidence.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.evidence_number || 'EVD'}: {e.filename}
                       </option>
                     ))}
                   </select>
                 </div>
-              )}
-
-              <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label className="font-bold text-slate-700">
-                    Confidence Rating
-                  </label>
-                  <span className="font-mono font-bold text-blue-600">
-                    {Math.round(eventConfidence * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="0.1"
-                  max="1.0"
-                  step="0.05"
-                  value={eventConfidence}
-                  onChange={(e) => setEventConfidence(parseFloat(e.target.value))}
-                  className="w-full"
-                />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3">
+              <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50"
+                  className="px-4 py-2 bg-dark-slate border border-outline text-light-gray rounded-sm text-xs font-semibold hover:text-forensic-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createEventMutation.isPending}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md disabled:opacity-50"
+                  className="px-5 py-2 bg-primary text-on-primary rounded-sm text-xs font-semibold hover:bg-primary-container hover:text-on-primary-container disabled:opacity-50"
                 >
-                  {createEventMutation.isPending ? 'Registering...' : 'Add Event to Timeline'}
+                  {createEventMutation.isPending ? 'Indexing...' : 'Index Event'}
                 </button>
               </div>
             </form>

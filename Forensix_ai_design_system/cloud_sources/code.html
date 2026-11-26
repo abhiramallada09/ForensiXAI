@@ -1,0 +1,250 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud Sources — ForensiX AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-navy': '#1A1A1A',
+        'midnight-navy': '#252525',
+        'dark-slate': '#2E2E2E',
+        'slate-elevated': '#383838',
+        'forensic-white': '#F8FAFC',
+        'light-gray': '#CFCFCF',
+        'medium-gray': '#7D7D7D',
+        'muted-gray': '#9A9A9A',
+        'cyan-accent': '#CFCFCF',
+        'secondary-blue': '#545454',
+        'warning-amber': '#F59E0B',
+        'critical-red': '#EF4444',
+        'success-green': '#22C55E',
+        'primary': '#CFCFCF',
+        'on-primary': '#252525',
+        'primary-container': '#545454',
+        'on-primary-container': '#F8FAFC',
+        'secondary': '#CFCFCF',
+        'on-secondary': '#252525',
+        'secondary-container': '#383838',
+        'on-secondary-container': '#F8FAFC',
+        'surface': '#252525',
+        'on-surface': '#F8FAFC',
+        'surface-container': '#2E2E2E',
+        'on-surface-container': '#F8FAFC',
+        'surface-variant': '#383838',
+        'on-surface-variant': '#CFCFCF',
+        'outline': '#3D3D3D',
+        'outline-strong': '#545454',
+        'error': '#EF4444',
+        'on-error': '#1A1A1A',
+        'error-container': '#410004',
+        'on-error-container': '#FFB3AD',
+        'warning': '#F59E0B',
+        'on-warning': '#1A1A1A',
+        'warning-container': '#472A00',
+        'on-warning-container': '#FFDDB8',
+        'success': '#22C55E',
+        'on-success': '#1A1A1A',
+        'success-container': '#003915',
+        'on-success-container': '#C5FFC9',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '10px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-deep-navy text-forensic-white font-body min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Left Sidebar -->
+    <aside id="app-sidebar" class="w-60 bg-midnight-navy border-r border-outline flex flex-col justify-between min-h-[1024px] shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-14 px-4 border-b border-outline flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div class="w-7 h-7 rounded-sm bg-primary-container border border-secondary-blue flex items-center justify-center text-forensic-white shrink-0">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">policy</span>
+            </div>
+            <span class="sidebar-label font-headline text-title-md text-forensic-white whitespace-nowrap">ForensiX AI</span>
+          </div>
+          <button type="button" aria-label="Toggle sidebar" onclick="var s=document.getElementById(&#39;app-sidebar&#39;);s.classList.toggle(&#39;w-60&#39;);s.classList.toggle(&#39;w-16&#39;);s.querySelectorAll(&#39;.sidebar-label&#39;).forEach(function(el){el.classList.toggle(&#39;hidden&#39;);});" class="text-muted-gray hover:text-forensic-white p-1 rounded-sm hover:bg-dark-slate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-accent">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_open</span>
+          </button>
+        </div>
+        <nav aria-label="Primary" class="p-2 flex flex-col gap-0.5">
+          <a href="#dashboard" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">dashboard</span><span class="sidebar-label font-label text-label-md">Dashboard</span></a>
+          <a href="#cases" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">folder_shared</span><span class="sidebar-label font-label text-label-md">Cases</span></a>
+          <a href="#evidence" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">inventory_2</span><span class="sidebar-label font-label text-label-md">Evidence</span></a>
+          <a href="#investigation" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">policy</span><span class="sidebar-label font-label text-label-md">Investigation</span></a>
+          <a href="#timeline" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">timeline</span><span class="sidebar-label font-label text-label-md">Timeline</span></a>
+          <a href="#review-queue" class="flex items-center justify-between gap-2 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="flex items-center gap-3"><span class="material-symbols-outlined text-[18px] text-warning-amber shrink-0">flag</span><span class="sidebar-label font-label text-label-md">Review Queue</span></span><span class="sidebar-label inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-warning-amber text-on-warning font-label text-label-sm">5</span></a>
+          <a href="#evidence-graph" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">hub</span><span class="sidebar-label font-label text-label-md">Evidence Graph</span></a>
+          <a href="#findings" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">fact_check</span><span class="sidebar-label font-label text-label-md">Findings</span></a>
+          <a href="#reports" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">description</span><span class="sidebar-label font-label text-label-md">Reports</span></a>
+          <a href="#cloud-sources" class="flex items-center gap-3 px-3 py-2 rounded-sm bg-dark-slate text-cyan-accent border border-outline"><span class="material-symbols-outlined text-[18px] shrink-0">cloud_sync</span><span class="sidebar-label font-label text-label-md">Cloud Sources</span></a>
+          <a href="#audit-log" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">history</span><span class="sidebar-label font-label text-label-md">Audit Log</span></a>
+          <a href="#settings" class="flex items-center gap-3 px-3 py-2 rounded-sm text-light-gray hover:bg-dark-slate"><span class="material-symbols-outlined text-[18px] shrink-0">settings</span><span class="sidebar-label font-label text-label-md">Settings</span></a>
+        </nav>
+      </div>
+      <div class="border-t border-outline p-3">
+        <div class="flex items-center gap-2.5 px-1">
+          <div class="w-8 h-8 rounded-sm bg-primary-container border border-secondary-blue flex items-center justify-center font-label text-label-md text-on-primary-container shrink-0">AA</div>
+          <div class="sidebar-label overflow-hidden"><span class="font-title text-title-sm text-forensic-white block truncate">Abhiram Allada</span><span class="font-label text-label-sm text-muted-gray block truncate">Apex Cyber Forensics</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="h-14 bg-midnight-navy border-b border-outline px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <span class="font-title text-title-md text-forensic-white">Authorized Cloud Evidence Connectors</span>
+          <span class="px-2 py-0.5 rounded-sm bg-dark-slate border border-outline font-label text-label-sm text-light-gray uppercase">READ-ONLY / LEAST-PRIVILEGE</span>
+        </div>
+        <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+          <span>Connect Cloud Source</span>
+        </button>
+      </header>
+
+      <main class="p-6 flex flex-col gap-6">
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- AWS -->
+          <article class="bg-midnight-navy border border-outline rounded p-5 flex flex-col gap-4">
+            <header class="flex items-start justify-between gap-3">
+              <div>
+                <h2 class="font-title text-title-md text-forensic-white">Amazon Web Services (AWS)</h2>
+                <span class="font-mono text-mono-sm text-muted-gray">Account: 4910-2281-9904 · us-east-1</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container border border-success-green font-label text-label-sm uppercase">CONNECTED</span>
+            </header>
+            <dl class="grid grid-cols-3 gap-3 bg-dark-slate border border-outline rounded-sm p-3">
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Last Sync</dt><dd class="font-mono text-mono-sm text-forensic-white mt-0.5">11:10 UTC</dd></div>
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Collected</dt><dd class="font-mono text-mono-sm text-forensic-white mt-0.5 tabular-nums">24 artifacts</dd></div>
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Scope</dt><dd class="font-body text-body-sm text-success-green mt-0.5">Read-Only IAM</dd></div>
+            </dl>
+            <footer class="flex flex-wrap items-center gap-2">
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md">Sync Evidence</button>
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-dark-slate text-light-gray border border-outline-strong font-label text-label-md">Test Connection</button>
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-error-container text-on-error-container border border-critical-red font-label text-label-md">Disconnect</button>
+            </footer>
+          </article>
+
+          <!-- Microsoft Azure -->
+          <article class="bg-midnight-navy border border-outline rounded p-5 flex flex-col gap-4">
+            <header class="flex items-start justify-between gap-3">
+              <div>
+                <h2 class="font-title text-title-md text-forensic-white">Microsoft Azure</h2>
+                <span class="font-mono text-mono-sm text-muted-gray">Tenant: apex-corp-prod · eastus2</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-sm bg-success-container text-on-success-container border border-success-green font-label text-label-sm uppercase">CONNECTED</span>
+            </header>
+            <dl class="grid grid-cols-3 gap-3 bg-dark-slate border border-outline rounded-sm p-3">
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Last Sync</dt><dd class="font-mono text-mono-sm text-forensic-white mt-0.5">11:05 UTC</dd></div>
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Collected</dt><dd class="font-mono text-mono-sm text-forensic-white mt-0.5 tabular-nums">12 artifacts</dd></div>
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Scope</dt><dd class="font-body text-body-sm text-success-green mt-0.5">Read-Only Audit</dd></div>
+            </dl>
+            <footer class="flex flex-wrap items-center gap-2">
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md">Sync Evidence</button>
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-dark-slate text-light-gray border border-outline-strong font-label text-label-md">Test Connection</button>
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-error-container text-on-error-container border border-critical-red font-label text-label-md">Disconnect</button>
+            </footer>
+          </article>
+
+          <!-- Google Cloud -->
+          <article class="bg-midnight-navy border border-warning-amber rounded p-5 flex flex-col gap-4">
+            <header class="flex items-start justify-between gap-3">
+              <div>
+                <h2 class="font-title text-title-md text-forensic-white">Google Cloud Platform (GCP)</h2>
+                <span class="font-mono text-mono-sm text-muted-gray">Project: apex-sec-archive · us-central1</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-sm bg-warning-container text-on-warning-container border border-warning-amber font-label text-label-sm uppercase">PERMISSION REQUIRED</span>
+            </header>
+            <dl class="grid grid-cols-3 gap-3 bg-dark-slate border border-outline rounded-sm p-3">
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Last Sync</dt><dd class="font-mono text-mono-sm text-muted-gray mt-0.5">Never</dd></div>
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Collected</dt><dd class="font-mono text-mono-sm text-muted-gray mt-0.5 tabular-nums">0 artifacts</dd></div>
+              <div><dt class="font-label text-label-sm text-muted-gray uppercase">Missing Role</dt><dd class="font-mono text-mono-sm text-warning-amber mt-0.5">roles/logging.viewer</dd></div>
+            </dl>
+            <footer class="flex flex-wrap items-center gap-2">
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md">Grant Read-Only Access</button>
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-dark-slate text-light-gray border border-outline-strong font-label text-label-md">Test Connection</button>
+            </footer>
+          </article>
+
+          <!-- Future Connectors -->
+          <article class="bg-midnight-navy border border-outline rounded p-5 flex flex-col justify-between gap-4">
+            <header class="flex items-start justify-between gap-3">
+              <div>
+                <h2 class="font-title text-title-md text-forensic-white">M365 / Okta / SaaS Connectors</h2>
+                <span class="font-body text-body-sm text-muted-gray">Read-only identity and audit log ingestion</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-sm bg-dark-slate text-muted-gray border border-outline font-label text-label-sm uppercase">DISCONNECTED</span>
+            </header>
+            <footer class="flex items-center gap-2">
+              <button type="button" class="px-3 py-1.5 rounded-sm bg-dark-slate text-forensic-white border border-outline-strong font-label text-label-md">Connect</button>
+            </footer>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

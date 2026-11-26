@@ -20,11 +20,14 @@ from sqlalchemy import or_
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
-from backend.app.core.security import sanitize_filename, calculate_sha256
+from backend.app.core.dependencies import get_current_active_user, verify_case_access
+from backend.app.core.security import sanitize_filename, calculate_sha256, validate_safe_path
 from backend.app.forensics.metadata import extract_file_metadata, format_file_size
+from backend.app.models.user import User
 from backend.app.models.case import Case
 from backend.app.models.evidence import Evidence
 from backend.app.models.event import TimelineEvent
+from backend.app.forensics.custody import record_custody_event
 from backend.app.api.v1.schemas import (
     EvidenceResponse,
     EvidenceDetailResponse,
@@ -35,35 +38,35 @@ from backend.app.api.v1.schemas import (
 router = APIRouter(tags=["Evidence Management & Integrity"])
 
 
-@router.post(
-    "/cases/{case_id}/evidence",
-    response_model=EvidenceDetailResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Upload and ingest a forensic evidence file into a case",
-)
-async def upload_evidence_to_case(
-    case_id: str,
-    file: UploadFile = File(..., description="Target forensic evidence file"),
-    file_type: str = Form("File", description="Evidence category (File, Memory Image, System Log, etc.)"),
-    notes: Optional[str] = Form(None, description="Investigator acquisition notes"),
-    db: Session = Depends(get_db),
-):
-    """
-    Ingest a forensic evidence file:
-    1. Validates case and filename
-    2. Streams to read-only upload storage (never executed)
-    3. Calculates cryptographic SHA-256 and MD5 hashes
-    4. Extracts MACB filesystem timestamps and forensic metadata
-    5. Tags strictly as OBSERVED EVIDENCE
-    6. Automatically registers initial MACB timeline events
-    """
-    case = db.query(Case).filter(Case.id == case_id).first()
-    if not case:
-        raise HTTPException(status_code=404, detail="Case not found")
+import json
 
-    if file_type not in VALID_EVIDENCE_CATEGORIES:
-        file_type = "File"
+def _infer_evidence_category(filename: str, default_category: str = "File") -> str:
+    ext = Path(filename).suffix.lower()
+    fn_lower = filename.lower()
+    if ext in [".mem", ".dmp", ".vmem", ".lime"] or "vmem" in fn_lower or "memory" in fn_lower:
+        return "Memory Image"
+    if ext in [".raw", ".dd", ".img", ".e01", ".001", ".vmdk", ".vhd"]:
+        return "Forensic Image"
+    if any(k in fn_lower for k in ["cloudtrail", "azure", "gcp", "audit", "cloud"]):
+        return "Cloud Log"
+    if ext in [".log", ".evtx", ".csv", ".json", ".syslog"]:
+        return "System Log"
+    if ext in [".pcap", ".cap", ".pcapng"]:
+        return "Network Evidence"
+    if default_category in VALID_EVIDENCE_CATEGORIES:
+        return default_category
+    return "File"
 
+
+async def _process_evidence_upload(
+    case: Case,
+    file: UploadFile,
+    file_type: str,
+    notes: Optional[str],
+    relative_path: Optional[str],
+    db: Session,
+    current_user: User,
+) -> EvidenceDetailResponse:
     safe_filename = sanitize_filename(file.filename or "unknown_evidence")
     safe_case_num = sanitize_filename(case.case_number)
     upload_dir = settings.resolved_upload_dir().resolve()
@@ -73,8 +76,10 @@ async def upload_evidence_to_case(
     stored_name = f"{safe_case_num}_{unique_prefix}_{safe_filename}"
     target_path = (upload_dir / stored_name).resolve()
 
-    # Path traversal protection check
-    if not str(target_path).startswith(str(upload_dir)):
+    # Robust canonical path traversal protection check
+    try:
+        validate_safe_path(target_path, upload_dir)
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid filename or case identifier path structure.",
@@ -113,16 +118,18 @@ async def upload_evidence_to_case(
     # Extract MACB timestamps and filesystem attributes
     metadata, created_dt, modified_dt, accessed_dt = extract_file_metadata(target_path)
     metadata["original_upload_filename"] = file.filename
-    metadata["ingestion_method"] = "Direct Evidence Stream"
+    metadata["ingestion_method"] = "Folder/Batch Stream" if relative_path else "Direct Evidence Stream"
+    if relative_path:
+        metadata["relative_path"] = relative_path
     metadata["investigator"] = case.investigator
 
     # Generate Evidence Number
-    evi_count = db.query(Evidence).filter(Evidence.case_id == case_id).count()
+    evi_count = db.query(Evidence).filter(Evidence.case_id == case.id).count()
     evidence_number = f"EVI-{case.case_number}-{evi_count + 1:03d}"
 
     # Build Evidence Record with strict OBSERVED classification
     new_evidence = Evidence(
-        case_id=case_id,
+        case_id=case.id,
         evidence_number=evidence_number,
         filename=safe_filename,
         stored_path=str(target_path),
@@ -145,7 +152,7 @@ async def upload_evidence_to_case(
     # Automatically register initial MACB timeline events
     if modified_dt:
         mod_event = TimelineEvent(
-            case_id=case_id,
+            case_id=case.id,
             evidence_id=new_evidence.id,
             timestamp=modified_dt,
             timestamp_source="Filesystem MACB ($FILE_MODIFY)",
@@ -160,7 +167,7 @@ async def upload_evidence_to_case(
 
     if created_dt:
         create_event = TimelineEvent(
-            case_id=case_id,
+            case_id=case.id,
             evidence_id=new_evidence.id,
             timestamp=created_dt,
             timestamp_source="Filesystem MACB ($FILE_CREATE)",
@@ -179,6 +186,21 @@ async def upload_evidence_to_case(
 
     db.commit()
     db.refresh(new_evidence)
+
+    # Append to immutable Chain of Custody ledger (FRE 901/902)
+    try:
+        record_custody_event(
+            db=db,
+            case_id=case.id,
+            action="EVIDENCE_INGESTION",
+            performed_by=current_user.full_name or current_user.username,
+            evidence_id=new_evidence.id,
+            user_id=current_user.id,
+            evidence_hash=computed_sha256,
+            details=f"Acquisition of '{safe_filename}' ({total_bytes} bytes). SHA-256: {computed_sha256}. Type: {file_type}." + (f" Rel: {relative_path}" if relative_path else ""),
+        )
+    except Exception:
+        pass
 
     return EvidenceDetailResponse(
         id=new_evidence.id,
@@ -202,6 +224,79 @@ async def upload_evidence_to_case(
         case_name=case.name,
         metadata_json=new_evidence.metadata_json,
     )
+
+
+@router.post(
+    "/cases/{case_id}/evidence",
+    response_model=EvidenceDetailResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload and ingest a single forensic evidence file into a case",
+)
+async def upload_evidence_to_case(
+    case_id: str,
+    file: UploadFile = File(..., description="Target forensic evidence file"),
+    file_type: str = Form("File", description="Evidence category (File, Memory Image, System Log, etc.)"),
+    notes: Optional[str] = Form(None, description="Investigator acquisition notes"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    case = verify_case_access(case_id, db, current_user, required_permission="WRITE")
+    category = _infer_evidence_category(file.filename or "", file_type) if file_type in ["Auto", "File", ""] else file_type
+    return await _process_evidence_upload(
+        case=case,
+        file=file,
+        file_type=category,
+        notes=notes,
+        relative_path=None,
+        db=db,
+        current_user=current_user,
+    )
+
+
+@router.post(
+    "/cases/{case_id}/evidence/batch",
+    response_model=List[EvidenceDetailResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Batch upload multiple forensic evidence files or folder tree into a case",
+)
+async def upload_evidence_batch_to_case(
+    case_id: str,
+    files: List[UploadFile] = File(..., description="List of forensic evidence files"),
+    file_type: str = Form("Auto", description="Default category or Auto"),
+    paths_json: Optional[str] = Form(None, description="Optional JSON mapping of relative paths"),
+    notes: Optional[str] = Form(None, description="Investigator acquisition notes"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    case = verify_case_access(case_id, db, current_user, required_permission="WRITE")
+
+    path_map = {}
+    if paths_json:
+        try:
+            parsed = json.loads(paths_json)
+            if isinstance(parsed, dict):
+                path_map = parsed
+            elif isinstance(parsed, list):
+                for idx, p in enumerate(parsed):
+                    path_map[str(idx)] = p
+        except Exception:
+            pass
+
+    results = []
+    for idx, f in enumerate(files):
+        rel_p = path_map.get(str(idx)) or path_map.get(f.filename) or getattr(f, "filename", None)
+        category = _infer_evidence_category(f.filename or "", file_type) if file_type in ["Auto", "File", ""] else file_type
+        item = await _process_evidence_upload(
+            case=case,
+            file=f,
+            file_type=category,
+            notes=notes,
+            relative_path=rel_p,
+            db=db,
+            current_user=current_user,
+        )
+        results.append(item)
+    return results
 
 
 @router.get(
@@ -267,7 +362,12 @@ def list_evidence(
     response_model=List[EvidenceDetailResponse],
     summary="List evidence items for a specific case",
 )
-def list_case_evidence(case_id: str, db: Session = Depends(get_db)):
+def list_case_evidence(
+    case_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
+    verify_case_access(case_id, db, current_user, required_permission="READ")
     return list_evidence(case_id=case_id, file_type=None, search=None, db=db)
 
 
@@ -276,10 +376,16 @@ def list_case_evidence(case_id: str, db: Session = Depends(get_db)):
     response_model=EvidenceDetailResponse,
     summary="Get comprehensive evidence details by ID",
 )
-def get_evidence_detail(evidence_id: str, db: Session = Depends(get_db)):
+def get_evidence_detail(
+    evidence_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     e = db.query(Evidence).filter(Evidence.id == evidence_id).first()
     if not e:
         raise HTTPException(status_code=404, detail="Evidence not found")
+
+    verify_case_access(e.case_id, db, current_user, required_permission="READ")
 
     return EvidenceDetailResponse(
         id=e.id,
@@ -310,10 +416,16 @@ def get_evidence_detail(evidence_id: str, db: Session = Depends(get_db)):
     response_model=EvidenceVerificationResponse,
     summary="Verify cryptographic hash of evidence on disk against recorded SHA-256",
 )
-def verify_evidence_hash(evidence_id: str, db: Session = Depends(get_db)):
+def verify_evidence_hash(
+    evidence_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     e = db.query(Evidence).filter(Evidence.id == evidence_id).first()
     if not e:
         raise HTTPException(status_code=404, detail="Evidence not found")
+
+    verify_case_access(e.case_id, db, current_user, required_permission="READ")
 
     file_path = Path(e.stored_path)
     if not file_path.exists():
@@ -328,6 +440,21 @@ def verify_evidence_hash(evidence_id: str, db: Session = Depends(get_db)):
         if is_match
         else "CRITICAL ALERT: On-disk file hash does NOT match registered hash! Potential tampering or corruption detected."
     )
+
+    # Append hash audit to Chain of Custody
+    try:
+        record_custody_event(
+            db=db,
+            case_id=e.case_id,
+            action="INTEGRITY_VERIFICATION",
+            performed_by=current_user.full_name or current_user.username,
+            evidence_id=e.id,
+            user_id=current_user.id,
+            evidence_hash=current_hash,
+            details=f"Integrity check: {status_str}. File: {e.filename}. Verified SHA-256: {current_hash}.",
+        )
+    except Exception:
+        pass
 
     return EvidenceVerificationResponse(
         evidence_id=e.id,
@@ -344,7 +471,11 @@ def verify_evidence_hash(evidence_id: str, db: Session = Depends(get_db)):
     status_code=status.HTTP_200_OK,
     summary="Remove an evidence item from case database",
 )
-def delete_evidence(evidence_id: str, db: Session = Depends(get_db)):
+def delete_evidence(
+    evidence_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+):
     """
     Remove evidence record from active investigation database.
     Note: Physical file in data/uploads/ is maintained for chain of custody.
@@ -352,6 +483,8 @@ def delete_evidence(evidence_id: str, db: Session = Depends(get_db)):
     e = db.query(Evidence).filter(Evidence.id == evidence_id).first()
     if not e:
         raise HTTPException(status_code=404, detail="Evidence not found")
+
+    verify_case_access(e.case_id, db, current_user, required_permission="WRITE")
 
     evi_name = e.filename
     db.delete(e)

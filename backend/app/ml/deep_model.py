@@ -1,5 +1,17 @@
-import torch
-import torch.nn as nn
+try:
+    import torch
+    import torch.nn as nn
+    TORCH_AVAILABLE = True
+except (ImportError, OSError):
+    torch = None
+    class _DummyModule:
+        def __init__(self, *args, **kwargs):
+            pass
+    class _DummyNN:
+        Module = _DummyModule
+    nn = _DummyNN()
+    TORCH_AVAILABLE = False
+
 from typing import Dict, Tuple, Any
 
 
