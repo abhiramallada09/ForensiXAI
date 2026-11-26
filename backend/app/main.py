@@ -33,13 +33,19 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Configure CORS for local development
+# Configure CORS for local development and cloud deployments (Vercel)
+cors_origins = [o for o in settings.CORS_ORIGINS if o and o != "*"]
+if not cors_origins:
+    cors_origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=cors_origins,
+    allow_origin_regex=r"^https:\/\/.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition", "Content-Type", "Content-Length"],
 )
 
 # Include API v1 router

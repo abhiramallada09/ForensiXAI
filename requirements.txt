@@ -13,6 +13,8 @@ cryptography>=42.0.0
 sqlalchemy==2.0.38
 aiosqlite>=0.20.0
 pymongo>=4.0.0
+dnspython>=2.6.0
+certifi>=2024.2.2
 
 # Asynchronous file I/O & Networking
 aiofiles>=23.2.1

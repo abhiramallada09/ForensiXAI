@@ -92,6 +92,16 @@ npm install
 npm run dev
 ```
 
+---
+
+### Method 3: Free Cloud Hosting (Render + Vercel)
+
+Deploy ForensiX AI live to the cloud on free tiers:
+- **Backend:** Hosted on **Render** (Free Web Service) via [`render.yaml`](render.yaml) or `./build.sh`
+- **Frontend:** Hosted on **Vercel** (Free Web App) with SPA routing via `vercel.json`
+- **Database:** **MongoDB Atlas** M0 Cluster (permanent credentials & audit logs)
+- 👉 **Step-by-Step Guide:** [**Free Hosting Deployment Guide (Render + Vercel)**](docs/FREE_HOSTING_DEPLOYMENT_GUIDE.md)
+
 Open your browser to:
 - **Web Application UI:** [http://localhost:5173](http://localhost:5173)
 - **Interactive REST API Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)

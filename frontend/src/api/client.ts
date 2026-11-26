@@ -43,7 +43,8 @@ import {
   CustodyVerificationResult,
 } from '../types/forensics';
 
-const API_BASE = '/api/v1';
+const BASE_URL = (import.meta.env.VITE_API_URL as string) || '';
+const API_BASE = BASE_URL ? `${BASE_URL.replace(/\/+$/, '')}/api/v1` : '/api/v1';
 
 export async function fetchHealth(): Promise<{ status: string; app: string; version: string }> {
   const res = await fetch(`${API_BASE}/health`);
