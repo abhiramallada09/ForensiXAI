@@ -120,7 +120,8 @@ def init_db() -> None:
                 )
                 db.add(new_u)
             else:
-                # Ensure account is active and unlocked
+                # Ensure account is active, unlocked, and default credentials are synchronized
+                existing.hashed_password = hash_password(acc["password"])
                 existing.is_active = True
                 existing.account_status = "ACTIVE"
                 existing.failed_login_attempts = 0
